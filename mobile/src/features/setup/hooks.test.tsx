@@ -109,7 +109,8 @@ describe.each(cases)('$resource', ({ path, use, body, replacement }) => {
     await act(() => result.current.create.mutateAsync(body as never));
 
     expect(backend.lastBody(`POST ${path}`)).toEqual(body);
-    expect(result.current.list.data).toHaveLength(1);
+    // The refetch is done when mutateAsync resolves, but the hook may not have re-rendered.
+    await waitFor(() => expect(result.current.list.data).toHaveLength(1));
     expect(queryClient.getQueryState(planningKeys.paychecks())?.isInvalidated).toBe(true);
   });
 
@@ -121,7 +122,7 @@ describe.each(cases)('$resource', ({ path, use, body, replacement }) => {
     await act(() => result.current.update.mutateAsync({ id: item.id, body: replacement as never }));
 
     expect(backend.lastBody(`PUT ${path}/${item.id}`)).toEqual(replacement);
-    expect(result.current.list.data?.[0]).toMatchObject(replacement);
+    await waitFor(() => expect(result.current.list.data?.[0]).toMatchObject(replacement));
   });
 
   it('deletes, and the list no longer has it', async () => {
@@ -131,7 +132,7 @@ describe.each(cases)('$resource', ({ path, use, body, replacement }) => {
 
     await act(() => result.current.remove.mutateAsync(item.id));
 
-    expect(result.current.list.data).toEqual([]);
+    await waitFor(() => expect(result.current.list.data).toEqual([]));
   });
 
   it('rejects a PUT that leaves a field out, naming it', async () => {
