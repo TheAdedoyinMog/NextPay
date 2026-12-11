@@ -15,7 +15,7 @@ from nextpay_engine.domain import (
 from nextpay_engine.explanations import explain_allocation, explain_plan, explain_projection
 from nextpay_engine.money import Money
 from nextpay_engine.pay_schedules import Biweekly, SemiMonthly
-from nextpay_engine.planning import PlanResult, plan_paycheck
+from nextpay_engine.planning import Allocation, Basis, PlanResult, Reason, Tier, plan_paycheck
 from nextpay_engine.recurrence import EveryNMonths, OneTime
 from nextpay_engine.state import FinancialState
 
@@ -25,7 +25,16 @@ SIDE = IncomeSource("side", "Tutoring", SemiMonthly(1, 16), Money.parse("300"))
 RENT = Bill("rent", "Rent", Money.parse("800"), EveryNMonths(date(2026, 1, 20)), priority=1)
 GROCERIES = EssentialExpense("groceries", "Groceries", Money.parse("200"))
 CAR = Debt("car", "Car loan", Money.parse("9000"), 699, Money.parse("150"), due_day=20)
-EMERGENCY = Goal("ef", "Emergency", GoalKind.EMERGENCY, Money.parse("1000"), Money.parse("200"), 1)
+# Its target date is 6 months after the first payday; 13 paychecks come before it.
+EMERGENCY = Goal(
+    "ef",
+    "Emergency",
+    GoalKind.EMERGENCY,
+    Money.parse("1000"),
+    Money.parse("200"),
+    1,
+    date(2027, 4, 2),
+)
 CAMERA = Goal(
     "camera", "Camera", GoalKind.PURCHASE, Money.parse("2000"), Money.zero(), 2, date(2027, 11, 20)
 )
@@ -124,12 +133,55 @@ def test_debt_payoff() -> None:
     )
 
 
-def test_emergency_fund() -> None:
+def test_emergency_fund_paced_to_its_target_date() -> None:
+    # $800 / 13 paychecks before Apr 2, 2027, rounded up (ADR 0022).
     result = plan(replace(STATE, goals=(EMERGENCY,)))
     assert explained(result)["ef"] == (
+        "We put $61.54 toward Emergency because $800 of its $1,000 is still needed by "
+        "Apr 2, 2027, split across the 13 paychecks before then."
+    )
+    assert projected(result)["ef"] == (
+        "At $61.54 a paycheck, Emergency will be reached by Mar 19, 2027, ahead of its "
+        "deadline of Apr 2, 2027."
+    )
+
+
+def test_emergency_fund_past_its_date() -> None:
+    # Sep 1 has passed: aimed at Sep 1 + 6 months, Mar 1, 2027; 11 paychecks before it.
+    result = plan(replace(STATE, goals=(replace(EMERGENCY, deadline=date(2026, 9, 1)),)))
+    assert explained(result)["ef"] == (
+        "We put $72.73 toward Emergency because $800 of its $1,000 is still needed; its "
+        "date (Sep 1) has passed, so it is now aimed at Mar 1, 2027, split across the 11 "
+        "paychecks before then. Pick a new date to replace it."
+    )
+    assert projected(result)["ef"] == (
+        "Emergency's date (Sep 1) has passed. At $72.73 a paycheck it would be reached by "
+        "Feb 19, 2027; consider that as its new date."
+    )
+
+
+def test_emergency_fund_due_on_this_payday() -> None:
+    result = plan(replace(STATE, goals=(replace(EMERGENCY, deadline=date(2026, 10, 2)),)))
+    assert explained(result)["ef"] == (
+        "We put $61.54 toward Emergency because $800 of its $1,000 is still needed; its "
+        "date (Oct 2) is too soon for this paycheck to help, so it is now aimed at "
+        "Apr 2, 2027, split across the 13 paychecks before then. Pick a new date to "
+        "replace it."
+    )
+
+
+def test_emergency_fund_line_from_before_engine_0_4_reads_as_it_did() -> None:
+    # Stored plans keep their facts; a line with no paychecks count was the whole gap.
+    line = Allocation(
+        Tier.EMERGENCY_FUND,
+        "ef",
+        Money.parse("800"),
+        Money.parse("800"),
+        Basis(Reason.EMERGENCY_FUND, "Emergency", Money.parse("1000"), Money.parse("200")),
+    )
+    assert explain_allocation(line, plan(STATE)) == (
         "We put $800 toward Emergency to reach its $1,000 target ($200 saved so far)."
     )
-    assert projected(result)["ef"] == "This paycheck finishes Emergency."
 
 
 def test_goal_with_progress_names_what_is_still_needed() -> None:
@@ -181,12 +233,15 @@ def test_shortfalls() -> None:
         "Groceries needs $200 from this paycheck to cover this pay period. "
         "Nothing could be covered, so you're $200 short."
     )
+    # The emergency fund getting less is not a shortfall (ADR 0023).
     assert lines["ef"] == (
-        "Emergency needs $800 from this paycheck to reach its $1,000 target ($200 saved so "
-        "far). Nothing could go toward it this time, so it will take longer."
+        "Emergency's plan calls for $61.54 because $800 of its $1,000 is still needed by "
+        "Apr 2, 2027, split across the 13 paychecks before then. This paycheck couldn't "
+        "put anything toward it."
     )
+    # Phone, groceries and the car loan; not the emergency fund.
     assert explain_plan(result) == (
-        "Safe to Spend is $0: this paycheck can't cover everything, and 4 items are short. "
+        "Safe to Spend is $0: this paycheck can't cover everything, and 3 items are short. "
         "Bills not fully covered: Phone."
     )
 
@@ -196,26 +251,66 @@ def test_shortfalls() -> None:
 
 def test_goal_behind_its_deadline_gets_a_suggested_date() -> None:
     result = plan(replace(STATE, goals=(savings("trip", date(2026, 10, 10), target="1000"),)))
-    assert explained(result)["trip"].endswith(
-        "Only $825 could go toward it this time, so it will take longer."
+    assert explained(result)["trip"] == (
+        "Trip's plan calls for $1,000 because its $1,000 is needed by Oct 10, before your "
+        "next paycheck. This paycheck could put $825 toward it."
     )
     assert projected(result)["trip"] == (
         "At $825 a paycheck, Trip will be reached by Oct 16, which misses its deadline of "
         "Oct 10. Consider moving it to Oct 16."
     )
+    # A goal getting less is not a shortfall (ADR 0023).
     assert explain_plan(result) == (
-        "Safe to Spend is $0: this paycheck can't cover everything, and 1 item is short."
+        "Safe to Spend is $0: everything left went to your goals, and Trip got less than its "
+        "plan this time."
     )
 
 
-def test_goal_with_nothing_this_paycheck() -> None:
+def test_several_goals_getting_less() -> None:
+    trip = savings("trip", date(2026, 10, 10), target="1000")
+    camera = replace(savings("camera", date(2026, 10, 10), target="1000"), priority=2)
+    result = plan(replace(STATE, goals=(trip, camera)))
+    assert explained(result)["camera"].endswith("This paycheck couldn't put anything toward it.")
+    assert explain_plan(result) == (
+        "Safe to Spend is $0: everything left went to your goals, and 2 goals got less than "
+        "their plan this time: Trip, Camera."
+    )
+
+
+def test_goal_with_nothing_this_paycheck_projects_at_expected_pay() -> None:
+    # $500 came in, so nothing reaches the goals; a $1,500 paycheck would put $85.72
+    # toward Trip (7 paychecks before Jan 1) and $147.86 toward Open (ADR 0023).
     goals = (savings("trip", date(2027, 1, 1)), savings("open", None))
     result = plan(replace(STATE, goals=goals), actual=Money.parse("500"))
+    assert projected(result) == {
+        "trip": "Nothing went toward Trip this paycheck. At $85.72 a paycheck after this, it "
+        "will be reached by Jan 8, 2027, which misses its deadline of Jan 1, 2027. Consider "
+        "moving it to Jan 8, 2027.",
+        "open": "Nothing went toward Open this paycheck. At $147.86 a paycheck after this, it "
+        "will be reached by Dec 11.",
+    }
+
+
+def test_goal_with_nothing_now_or_expected() -> None:
+    # Food takes every paycheck, so nothing goes toward the goals at any amount.
+    hungry = replace(STATE, essentials=(EssentialExpense("food", "Food", Money.parse("5000")),))
+    goals = (savings("trip", date(2027, 1, 1)), savings("open", None))
+    result = plan(replace(hungry, goals=goals))
     assert projected(result) == {
         "trip": "Nothing went toward Trip this paycheck, so it will miss its deadline of "
         "Jan 1, 2027.",
         "open": "Nothing went toward Open this paycheck.",
     }
+
+
+def test_short_paycheck_projects_later_paychecks_at_expected_pay() -> None:
+    # $25 now, then $66.67 a paycheck: one paycheck late, not two years (ADR 0023).
+    result = plan(replace(STATE, goals=(CAMERA,)), actual=Money.parse("700"))
+    assert projected(result)["camera"] == (
+        "This paycheck put $25 toward Camera. At $66.67 a paycheck after this, it will be "
+        "reached by Nov 26, 2027, which misses its deadline of Nov 20, 2027. Consider "
+        "moving it to Nov 26, 2027."
+    )
 
 
 def test_goal_more_than_ten_years_away() -> None:
@@ -234,6 +329,15 @@ def test_goal_with_no_deadline_and_a_reached_goal() -> None:
 
 def test_passed_deadline_with_nothing_this_paycheck() -> None:
     result = plan(replace(STATE, goals=(savings("trip", date(2026, 9, 1)),)), actual=Money.zero())
+    assert projected(result)["trip"] == (
+        "Nothing went toward Trip this paycheck. Trip's date (Sep 1) has passed. At $165 a "
+        "paycheck after this it would be reached by Nov 27; consider that as its new date."
+    )
+
+
+def test_passed_deadline_with_nothing_now_or_expected() -> None:
+    hungry = replace(STATE, essentials=(EssentialExpense("food", "Food", Money.parse("5000")),))
+    result = plan(replace(hungry, goals=(savings("trip", date(2026, 9, 1)),)))
     assert projected(result)["trip"] == (
         "Trip's date (Sep 1) has passed. Pick a new date to put it back on a schedule."
     )

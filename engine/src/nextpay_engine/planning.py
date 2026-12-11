@@ -10,14 +10,20 @@ Tiers (each a function from the plan context to its ordered requests):
      already paid toward it, split across the paychecks before it (ADR 0018).
   2. Essentials: prorated by the days until the next paycheck.
   3. Debt minimums: the next one not fully paid, split like a bill.
-  4. Emergency fund: what the emergency goal still needs.
+  4. Emergency fund: what it still needs, split across the paychecks before its
+     target date (rounded up). A date that has passed moves forward in fixed
+     6-month steps (ADR 0022).
   5. Goals: those with a deadline by priority, then deadline, each split across
      the paychecks before it (rounded up); then a share of what is left for
      goals with no deadline, or whose deadline has passed.
 
+Goals are always taken in one order, ``goal_order``, so a plan never depends on
+the order of its inputs (ADR 0021).
+
 Every allocation carries its ``Basis``: a reason code and the facts behind the
 amount, which ``explanations`` turns into English. Each goal also gets a
-projected completion date at the rate this paycheck funded it.
+projected completion date: this paycheck at what it actually put in, and every
+later paycheck at what an expected-amount paycheck would put in (ADR 0023).
 """
 
 from collections.abc import Callable, Iterable
@@ -36,6 +42,7 @@ from nextpay_engine.domain import (
     Payment,
     PaymentKind,
     ReserveKind,
+    emergency_fund_effective_target,
     paycheck_timeline,
 )
 from nextpay_engine.money import Money
@@ -71,6 +78,8 @@ class Reason(StrEnum):
     DEBT_MINIMUM = "debt_minimum"
     DEBT_PAYOFF = "debt_payoff"  # the minimum is capped at what is left on the debt
     EMERGENCY_FUND = "emergency_fund"
+    # Its target date passed, so it is paced to a later one (ADR 0022).
+    EMERGENCY_FUND_DATE_PASSED = "emergency_fund_date_passed"
     GOAL_DEADLINE = "goal_deadline"
     GOAL_NO_DEADLINE = "goal_no_deadline"
     GOAL_DEADLINE_PASSED = "goal_deadline_passed"
@@ -124,11 +133,16 @@ class GoalStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class GoalProjection:
-    """When one goal would be reached if this paycheck's contribution repeated every paycheck.
+    """When one goal would be reached: this paycheck at ``contribution``, every later
+    paycheck at ``rate`` (ADR 0023).
+
+    ``rate`` is what this paycheck would have put toward the goal at its expected
+    amount, so one short (or large) paycheck does not stand for every paycheck to
+    come. Without a recorded actual amount it equals ``contribution``.
 
     ``projected_date`` is the payday on the shared timeline that would finish the
-    goal: this one if it finishes it now; None if it was already reached, gets
-    nothing from this paycheck, or would take more than ten years.
+    goal: this one if it finishes it now; None if it was already reached, nothing
+    goes toward it, or it would take more than ten years.
     """
 
     goal_id: str
@@ -138,6 +152,7 @@ class GoalProjection:
     still_needed: Money
     projected_date: date | None
     status: GoalStatus
+    rate: Money
 
     @property
     def suggested_deadline(self) -> date | None:
@@ -169,6 +184,12 @@ class Allocation:
     def is_underfunded(self) -> bool:
         return self.funded < self.requested
 
+    @property
+    def is_shortfall(self) -> bool:
+        """An underfunded bill, essential, or debt minimum (ADR 0023). A goal or the
+        emergency fund getting less is not a shortfall: it just takes longer."""
+        return self.is_underfunded and self.tier in _PROTECTED_TIERS
+
 
 @dataclass(frozen=True, slots=True)
 class PlanResult:
@@ -188,7 +209,13 @@ class PlanResult:
 
     @property
     def underfunded(self) -> tuple[Allocation, ...]:
+        """Every line that got less than it asked for, goals included."""
         return tuple(allocation for allocation in self.allocations if allocation.is_underfunded)
+
+    @property
+    def shortfalls(self) -> tuple[Allocation, ...]:
+        """The bills, essentials, and debt minimums that got less than they need."""
+        return tuple(allocation for allocation in self.allocations if allocation.is_shortfall)
 
 
 def plan_paycheck(state: FinancialState, paycheck: Paycheck, as_of: date) -> PlanResult:
@@ -204,6 +231,37 @@ def plan_paycheck(state: FinancialState, paycheck: Paycheck, as_of: date) -> Pla
     context = _Context(state, paycheck, as_of)
 
     pool = state.available_balance + paycheck.amount - state.total_reserved()
+    allocations, safe_to_spend = _allocate(context, pool)
+    # Later paychecks are assumed to be the expected amount (ADR 0023): what this
+    # paycheck would fund at its expected amount is the rate for the projections.
+    expected = paycheck.expected_amount
+    rate_allocations = allocations
+    if paycheck.amount != expected:
+        expected_pool = state.available_balance + expected - state.total_reserved()
+        rate_allocations, _ = _allocate(context, expected_pool)
+
+    return PlanResult(
+        paycheck=paycheck,
+        as_of=as_of,
+        next_pay_date=context.next_pay_date,
+        allocations=allocations,
+        safe_to_spend=safe_to_spend,
+        reserve_deficit=max(-pool, Money.zero()),
+        goal_projections=tuple(
+            _project(context, goal, _saved(allocations, goal), _saved(rate_allocations, goal))
+            for goal in sorted(state.goals, key=goal_order)
+        ),
+    )
+
+
+def goal_order(goal: Goal) -> tuple[int, bool, date, str]:
+    """The one order goals are taken in: priority, then deadline (none last), then id
+    (ADR 0021)."""
+    return (goal.priority, goal.deadline is None, goal.deadline or date.max, goal.id)
+
+
+def _allocate(context: "_Context", pool: Money) -> tuple[tuple[Allocation, ...], Money]:
+    """The waterfall over ``pool``: every funded line, and what is left (Safe to Spend)."""
     remaining = max(pool, Money.zero())
     allocations: list[Allocation] = []
 
@@ -222,15 +280,14 @@ def plan_paycheck(state: FinancialState, paycheck: Paycheck, as_of: date) -> Pla
         fund(tier(context))
     # The leftover share depends on what every tier above left, so it is funded last.
     fund(_leftover_goal_requests(context, remaining))
+    return tuple(allocations), remaining
 
-    return PlanResult(
-        paycheck=paycheck,
-        as_of=as_of,
-        next_pay_date=context.next_pay_date,
-        allocations=tuple(allocations),
-        safe_to_spend=remaining,
-        reserve_deficit=max(-pool, Money.zero()),
-        goal_projections=tuple(_project(context, goal, allocations) for goal in state.goals),
+
+def _saved(allocations: Iterable[Allocation], goal: Goal) -> Money:
+    """What ``allocations`` put toward ``goal``."""
+    return sum(
+        (a.funded for a in allocations if a.tier in _SAVINGS_TIERS and a.target_id == goal.id),
+        Money.zero(),
     )
 
 
@@ -298,26 +355,19 @@ class _Context:
         )
 
 
-def _project(ctx: _Context, goal: Goal, allocations: list[Allocation]) -> GoalProjection:
-    """Project ``goal`` forward at what it got from this plan."""
-    contribution = sum(
-        (
-            a.funded
-            for a in allocations
-            if a.tier in (Tier.EMERGENCY_FUND, Tier.GOAL) and a.target_id == goal.id
-        ),
-        Money.zero(),
-    )
+def _project(ctx: _Context, goal: Goal, contribution: Money, rate: Money) -> GoalProjection:
+    """Project ``goal`` forward: this paycheck at ``contribution``, each later one at
+    ``rate`` (ADR 0023)."""
     need = goal.target - goal.current
-    projected: date | None = None
-    if contribution.is_positive():
-        paychecks = -(-need.cents // contribution.cents)  # this one included; ceiling division
-        if paychecks == 1:
-            projected = ctx.paycheck.pay_date
-        elif paychecks - 2 < len(ctx.later_paydays):
-            projected = ctx.later_paydays[paychecks - 2]
-
     still_needed = max(need - contribution, Money.zero())
+    projected: date | None = None
+    if contribution.is_positive() and not still_needed.is_positive():
+        projected = ctx.paycheck.pay_date
+    elif still_needed.is_positive() and rate.is_positive():
+        later = -(-still_needed.cents // rate.cents)  # ceiling division
+        if later - 1 < len(ctx.later_paydays):
+            projected = ctx.later_paydays[later - 1]
+
     if not still_needed.is_positive():
         status = GoalStatus.COMPLETE
     elif goal.deadline is None:
@@ -329,7 +379,7 @@ def _project(ctx: _Context, goal: Goal, allocations: list[Allocation]) -> GoalPr
     else:
         status = GoalStatus.BEHIND
     return GoalProjection(
-        goal.id, goal.name, goal.deadline, contribution, still_needed, projected, status
+        goal.id, goal.name, goal.deadline, contribution, still_needed, projected, status, rate
     )
 
 
@@ -489,12 +539,27 @@ def _next_unpaid(
 
 
 def _emergency_fund_requests(ctx: _Context) -> tuple[_Request, ...]:
-    """Whatever the emergency goal still needs; nothing if there is no emergency goal."""
+    """The emergency fund, paced to its target date like a goal with a deadline (ADR 0022).
+
+    A target date that has passed, or is too soon to help, moves forward in fixed
+    6-month steps (``emergency_fund_effective_target``); the line keeps the original
+    date as ``due`` so the explanation can name both.
+    """
     goal = ctx.state.emergency_goal
     if goal is None:
         return ()
-    basis = Basis(Reason.EMERGENCY_FUND, goal.name, goal.target, goal.current)
-    return (_Request(Tier.EMERGENCY_FUND, goal.id, goal.target - goal.current, basis),)
+    need = goal.target - goal.current
+    if not need.is_positive():
+        return ()
+    assert goal.deadline is not None  # Goal requires one for the emergency fund (ADR 0022)
+    if ctx.is_overdue(goal):
+        reason = Reason.EMERGENCY_FUND_DATE_PASSED
+        aim = emergency_fund_effective_target(goal.deadline, ctx.paycheck.pay_date, ctx.as_of)
+    else:
+        reason, aim = Reason.EMERGENCY_FUND, goal.deadline
+    paychecks = ctx.paychecks_until(aim)
+    basis = Basis(reason, goal.name, goal.target, goal.current, goal.deadline, paychecks)
+    return (_Request(Tier.EMERGENCY_FUND, goal.id, need.prorate(1, paychecks), basis),)
 
 
 def _goal_requests(ctx: _Context) -> tuple[_Request, ...]:
@@ -502,7 +567,7 @@ def _goal_requests(ctx: _Context) -> tuple[_Request, ...]:
 
     Rounded up, so paying the share every paycheck finishes the goal on time.
     """
-    keyed: list[tuple[tuple[int, date, str], _Request]] = []
+    keyed: list[tuple[tuple[int, bool, date, str], _Request]] = []
     for goal in ctx.state.goals:
         if goal.kind is GoalKind.EMERGENCY or goal.deadline is None or ctx.is_overdue(goal):
             continue
@@ -514,7 +579,7 @@ def _goal_requests(ctx: _Context) -> tuple[_Request, ...]:
             Reason.GOAL_DEADLINE, goal.name, goal.target, goal.current, goal.deadline, paychecks
         )
         request = _Request(Tier.GOAL, goal.id, need.prorate(1, paychecks), basis)
-        keyed.append(((goal.priority, goal.deadline, goal.id), request))
+        keyed.append((goal_order(goal), request))
     return tuple(request for _, request in sorted(keyed, key=lambda item: item[0]))
 
 
@@ -533,7 +598,7 @@ def _leftover_goal_requests(ctx: _Context, available: Money) -> tuple[_Request, 
             and (goal.deadline is None or ctx.is_overdue(goal))
             and goal.current < goal.target
         ),
-        key=lambda goal: (goal.priority, goal.id),
+        key=goal_order,
     )
     share_bps = ctx.state.no_deadline_goal_share_bps
     budget = available.prorate(share_bps, _BPS_WHOLE)
@@ -575,6 +640,10 @@ def _share_evenly(budget: Money, needs: dict[str, Money]) -> tuple[dict[str, Mon
             open_ids.remove(key)
     return shares, budget
 
+
+_SAVINGS_TIERS = (Tier.EMERGENCY_FUND, Tier.GOAL)
+# Their underfunding is a shortfall; savings that get less just take longer (ADR 0023).
+_PROTECTED_TIERS = (Tier.BILL, Tier.ESSENTIAL, Tier.DEBT_MINIMUM)
 
 _WATERFALL: tuple[Callable[[_Context], tuple[_Request, ...]], ...] = (
     _bill_requests,

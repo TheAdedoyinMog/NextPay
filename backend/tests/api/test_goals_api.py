@@ -181,12 +181,34 @@ def test_the_emergency_goal_can_be_changed_and_replaced(client: TestClient, ada:
     fund = create(client, ada, EMERGENCY)
     path = f"/goals/{fund['id']}"
 
-    raised = client.put(path, json={**EMERGENCY, "target_cents": 300_000}, headers=ada)
+    # PUT sends the whole goal, its target date included (ADR 0022).
+    dated = {**EMERGENCY, "deadline": fund["deadline"]}
+    raised = client.put(path, json={**dated, "target_cents": 300_000}, headers=ada)
     assert raised.status_code == 200 and raised.json()["target_cents"] == 300_000
 
     # Once it is no longer the emergency goal, another goal can be.
     assert client.put(path, json={**EMERGENCY, "kind": "savings"}, headers=ada).status_code == 200
     create(client, ada, EMERGENCY, name="New fund")
+
+
+def test_an_emergency_fund_gets_a_target_date_six_months_out(
+    client: TestClient, ada: Headers
+) -> None:
+    # The fake clock is at noon UTC on Oct 7, 2026; Ada's time zone is UTC.
+    assert create(client, ada, EMERGENCY)["deadline"] == "2027-04-07"
+    trip = create(client, ada, kind="savings", name="Trip", deadline=None)
+    assert trip["deadline"] is None  # only an emergency fund gets one
+
+
+def test_an_emergency_fund_cannot_lose_its_target_date(client: TestClient, ada: Headers) -> None:
+    fund = create(client, ada, EMERGENCY)
+    response = client.put(f"/goals/{fund['id']}", json=EMERGENCY, headers=ada)
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "validation_error"
+    assert list(error["fields"]) == ["deadline"]
+    assert "target date" in error["fields"]["deadline"]
+    assert client.get(f"/goals/{fund['id']}", headers=ada).json()["deadline"] == "2027-04-07"
 
 
 def test_each_user_has_their_own_emergency_goal(
@@ -262,6 +284,7 @@ def seed_committed_plan(session: Session, user_id: uuid.UUID, goals: list[Json])
                     name=goal["name"],
                     contribution_cents=6_667,
                     still_needed_cents=193_333,
+                    rate_cents=6_667,
                     status=GoalStatus.ON_TRACK,
                 ),
             ]

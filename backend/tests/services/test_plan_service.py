@@ -383,14 +383,20 @@ def test_a_paycheck_too_small_says_what_is_short(
         "Rent needs $400 from this paycheck because the $800 bill is due Oct 20 and is split "
         "across the 2 paychecks before then. Only $300 could be covered, so you're $100 short."
     )
+    # Rent, groceries and the car loan; the camera getting less is not a shortfall.
     assert details.summary == (
-        "Safe to Spend is $0: this paycheck can't cover everything, and 4 items are short. "
+        "Safe to Spend is $0: this paycheck can't cover everything, and 3 items are short. "
         "Bills not fully covered: Rent."
     )
+    assert [line.is_shortfall for line in details.allocations] == [True, True, True, False]
     (projection,) = details.projections
     assert projection.row.status is GoalStatus.BEHIND
+    # Later paychecks are assumed to be the expected $1,500 (ADR 0023).
+    assert projection.row.rate_cents == 6_667
     assert projection.explanation == (
-        "Nothing went toward Camera this paycheck, so it will miss its deadline of Nov 20, 2027."
+        "Nothing went toward Camera this paycheck. At $66.67 a paycheck after this, it will be "
+        "reached by Nov 26, 2027, which misses its deadline of Nov 20, 2027. Consider moving "
+        "it to Nov 26, 2027."
     )
 
 
@@ -551,6 +557,8 @@ def test_the_emergency_fund_is_reserved_like_any_goal(
             target_cents=50_000,
             current_cents=10_000,
             priority=1,
+            # Due before the next payday, so this paycheck is asked for all of it.
+            deadline=date(2026, 10, 10),
         )
     )
     draft, _ = plan_service.generate(ADA, world.job.id, PAYDAY)

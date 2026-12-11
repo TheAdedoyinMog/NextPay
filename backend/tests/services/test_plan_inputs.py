@@ -117,7 +117,7 @@ def rows() -> dict[str, Any]:
                 target_cents=100_000,
                 current_cents=0,
                 priority=1,
-                deadline=None,
+                deadline=date(2027, 4, 7),  # required (ADR 0022)
             ),
         ],
         "reserves": [
@@ -282,8 +282,10 @@ def test_the_canonical_form_is_pinned() -> None:
     # Changing this value means every stored draft becomes out of date. If that
     # is intended, say so in the ADR and update the value. (A new ENGINE_VERSION
     # changes it too, which is the point: a new engine may plan differently.)
-    assert engine.ENGINE_VERSION == "0.3.0"
-    assert hash_of(rows()) == "f392245c28e25dface3b7230eda4db56a44451acce0c262bbf628dbadb331675"
+    # 0.4.0 (ADRs 0021-0023): the version changed it, and so did the emergency fund's now
+    # required date in rows(). With only those two put back, the 0.3.0 value comes out.
+    assert engine.ENGINE_VERSION == "0.4.0"
+    assert hash_of(rows()) == "57109b8e29c017f6d760a42ebeafc57a06dad25faf73c2374ef6af1cecadd189"
 
 
 def test_the_order_rows_were_loaded_in_does_not_matter() -> None:

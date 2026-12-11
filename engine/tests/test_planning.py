@@ -35,7 +35,16 @@ SIDE = IncomeSource("side", "Tutoring", SemiMonthly(1, 16), Money.parse("300"))
 RENT = Bill("rent", "Rent", Money.parse("800"), EveryNMonths(date(2026, 1, 20)), priority=1)
 GROCERIES = EssentialExpense("groceries", "Groceries", Money.parse("200"))
 CAR = Debt("car", "Car loan", Money.parse("9000"), 699, Money.parse("150"), due_day=20)
-EMERGENCY = Goal("ef", "Emergency", GoalKind.EMERGENCY, Money.parse("1000"), Money.parse("200"), 1)
+# Its target date is 6 months after the first payday; 13 paychecks come before it.
+EMERGENCY = Goal(
+    "ef",
+    "Emergency",
+    GoalKind.EMERGENCY,
+    Money.parse("1000"),
+    Money.parse("200"),
+    1,
+    date(2027, 4, 2),
+)
 # Nov 12 2027 is the 30th biweekly paycheck from Oct 2 2026, the last before the deadline.
 CAMERA = Goal(
     "camera", "Camera", GoalKind.PURCHASE, Money.parse("2000"), Money.zero(), 2, date(2027, 11, 20)
@@ -234,16 +243,60 @@ def test_paid_off_or_reserved_debt_gets_no_line() -> None:
 # --- Emergency fund ---------------------------------------------------------
 
 
-def test_emergency_fund_takes_what_it_still_needs() -> None:
+def test_emergency_fund_is_paced_to_its_target_date() -> None:
+    # $800 still needed over the 13 paychecks before Apr 2, 2027, rounded up (ADR 0022).
     result = plan(replace(STATE, goals=(EMERGENCY,)))
-    assert lines(result)[(Tier.EMERGENCY_FUND, "ef")] == ("$800.00", "$800.00")
-    assert result.safe_to_spend == Money.parse("25")
+    (line,) = (a for a in result.allocations if a.tier is Tier.EMERGENCY_FUND)
+    assert (str(line.requested), str(line.funded)) == ("$61.54", "$61.54")
+    assert line.basis == Basis(
+        Reason.EMERGENCY_FUND,
+        "Emergency",
+        Money.parse("1000"),
+        Money.parse("200"),
+        date(2027, 4, 2),
+        paychecks=13,
+    )
+    # It no longer takes everything that is left.
+    assert result.safe_to_spend == Money.parse("763.46")
 
 
-def test_emergency_fund_is_partly_funded_when_money_is_short() -> None:
-    result = plan(replace(STATE, goals=(EMERGENCY,)), actual=Money.parse("1000"))
-    assert lines(result)[(Tier.EMERGENCY_FUND, "ef")] == ("$800.00", "$325.00")
+def test_emergency_fund_past_its_date_is_paced_to_a_fixed_later_date() -> None:
+    fund = replace(EMERGENCY, deadline=date(2026, 9, 1))
+    # Oct 2: Sep 1 has passed, so it is aimed at Mar 1, 2027; 11 paychecks before it.
+    first = plan(replace(STATE, goals=(fund,)))
+    (line,) = (a for a in first.allocations if a.tier is Tier.EMERGENCY_FUND)
+    assert (line.reason, line.requested, line.basis.due, line.basis.paychecks) == (
+        Reason.EMERGENCY_FUND_DATE_PASSED,
+        Money.parse("72.73"),
+        date(2026, 9, 1),  # the original date, for the explanation
+        11,
+    )
+    # Jan 22, 2027: still aimed at Mar 1, not 6 months from this payday, so the last
+    # three paychecks close the gap: it fills instead of moving away.
+    later = plan(replace(STATE, goals=(fund,)), pay_date=date(2027, 1, 22))
+    (line,) = (a for a in later.allocations if a.tier is Tier.EMERGENCY_FUND)
+    assert (line.requested, line.basis.paychecks) == (Money.parse("266.67"), 3)
+
+
+def test_a_full_emergency_fund_asks_for_nothing() -> None:
+    full = replace(EMERGENCY, current=Money.parse("1000"))
+    result = plan(replace(STATE, goals=(full,)))
+    assert all(a.tier is not Tier.EMERGENCY_FUND for a in result.allocations)
+
+
+def test_emergency_fund_gets_what_is_left_when_money_is_short() -> None:
+    result = plan(replace(STATE, goals=(EMERGENCY,)), actual=Money.parse("700"))
+    assert lines(result)[(Tier.EMERGENCY_FUND, "ef")] == ("$61.54", "$25.00")
     assert result.safe_to_spend == Money.zero()
+    # Savings getting less is not a shortfall (ADR 0023).
+    assert result.shortfalls == ()
+    assert [a.target_id for a in result.underfunded] == ["ef"]
+
+
+def test_only_bills_essentials_and_debt_minimums_can_be_short() -> None:
+    result = plan(replace(STATE, goals=(EMERGENCY,)), actual=Money.parse("500"))
+    assert [a.target_id for a in result.shortfalls] == ["groceries", "car"]
+    assert [a.target_id for a in result.underfunded] == ["groceries", "car", "ef"]
 
 
 def test_no_or_full_emergency_goal_gets_no_line() -> None:
@@ -402,10 +455,12 @@ def test_worked_example_camera_is_on_track() -> None:
 
 
 def test_goal_finished_by_this_paycheck_is_complete_today() -> None:
-    ef = projection(plan(replace(STATE, goals=(EMERGENCY,))), "ef")
-    assert (ef.contribution, ef.still_needed) == (Money.parse("800"), Money.zero())
-    assert ef.projected_date == date(2026, 10, 2)
-    assert ef.status is GoalStatus.COMPLETE
+    # Due before the next paycheck, so this one is asked for all $800 it still needs.
+    trip = goal("trip", 1, date(2026, 10, 10), target="1000", current="200")
+    done = projection(plan(replace(STATE, goals=(trip,))), "trip")
+    assert (done.contribution, done.still_needed) == (Money.parse("800"), Money.zero())
+    assert done.projected_date == date(2026, 10, 2)
+    assert done.status is GoalStatus.COMPLETE
 
 
 def test_goal_already_reached_is_complete_with_no_date() -> None:
@@ -440,10 +495,45 @@ def test_passed_deadline_is_flagged_with_a_suggested_date() -> None:
     assert trip.suggested_deadline == date(2026, 11, 13)
 
 
-def test_goal_with_no_contribution_has_no_projected_date() -> None:
+def test_a_short_paycheck_projects_at_the_expected_amount() -> None:
+    # $500 came in, so nothing reaches the trip; at $1,500 it would get $85.72 (7
+    # paychecks before Jan 1), and later paychecks are assumed to be $1,500 (ADR 0023).
     state = replace(STATE, goals=(goal("trip", 1, date(2027, 1, 1)),))
     trip = projection(plan(state, actual=Money.parse("500")), "trip")
-    assert trip.contribution == Money.zero()
+    assert (trip.contribution, trip.rate) == (Money.zero(), Money.parse("85.72"))
+    assert trip.projected_date == date(2027, 1, 8)
+    assert trip.status is GoalStatus.BEHIND
+    assert trip.suggested_deadline == date(2027, 1, 8)
+
+
+def test_the_worked_examples_camera_after_a_short_paycheck() -> None:
+    # $25 now and $66.67 after: one paycheck past its deadline, not Oct 2029.
+    camera = projection(plan(WORKED_EXAMPLE, actual=Money.parse("700")), "camera")
+    assert (camera.contribution, camera.rate) == (Money.parse("25"), Money.parse("66.67"))
+    assert camera.projected_date == date(2027, 11, 26)
+    assert camera.status is GoalStatus.BEHIND
+
+
+def test_a_bigger_paycheck_does_not_make_a_goal_look_on_track() -> None:
+    # Needs $2,000 by Oct 20: $1,000 from each of 2 paychecks, but a $1,500 paycheck has
+    # only $825 left for it. A $2,000 paycheck funds the $1,000; later ones are assumed
+    # to be $1,500, so $825 next time misses Oct 20 (ADR 0023).
+    trip = goal("trip", 1, date(2026, 10, 20), target="2000")
+    funded = projection(plan(replace(STATE, goals=(trip,)), actual=Money.parse("2000")), "trip")
+    assert (funded.contribution, funded.rate) == (Money.parse("1000"), Money.parse("825"))
+    assert funded.projected_date == date(2026, 10, 30)
+    assert funded.status is GoalStatus.BEHIND
+
+
+def test_the_rate_is_the_contribution_when_no_actual_amount_is_recorded() -> None:
+    camera = projection(plan(WORKED_EXAMPLE), "camera")
+    assert camera.rate == camera.contribution == Money.parse("66.67")
+
+
+def test_goal_with_nothing_now_or_expected_has_no_projected_date() -> None:
+    hungry = replace(STATE, essentials=(EssentialExpense("food", "Food", Money.parse("5000")),))
+    trip = projection(plan(replace(hungry, goals=(goal("trip", 1, date(2027, 1, 1)),))), "trip")
+    assert (trip.contribution, trip.rate) == (Money.zero(), Money.zero())
     assert trip.projected_date is None
     assert trip.status is GoalStatus.BEHIND
     assert trip.suggested_deadline is None
@@ -457,10 +547,11 @@ def test_goal_more_than_ten_years_away_has_no_projected_date() -> None:
     assert house.projected_date is None
 
 
-def test_every_goal_gets_a_projection_in_state_order() -> None:
+def test_every_goal_gets_a_projection_in_the_one_goal_order() -> None:
+    # Priority, then deadline (none last), then id; never the input order (ADR 0021).
     goals = (goal("b", 2, None), EMERGENCY, goal("a", 1, date(2027, 1, 1)))
     result = plan(replace(STATE, goals=goals))
-    assert [p.goal_id for p in result.goal_projections] == ["b", "ef", "a"]
+    assert [p.goal_id for p in result.goal_projections] == ["a", "ef", "b"]
     assert plan().goal_projections == ()
 
 
@@ -555,6 +646,7 @@ def test_reason_values_are_stable_strings() -> None:
         "debt_minimum",
         "debt_payoff",
         "emergency_fund",
+        "emergency_fund_date_passed",
         "goal_deadline",
         "goal_no_deadline",
         "goal_deadline_passed",

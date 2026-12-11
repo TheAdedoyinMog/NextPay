@@ -146,12 +146,13 @@ def get_debt_service(session: SessionDep) -> DebtService:
     return DebtService(debts=DebtRepository(session), transaction=session)
 
 
-def get_goal_service(session: SessionDep) -> GoalService:
+def get_goal_service(session: SessionDep, clock: ClockDep) -> GoalService:
     return GoalService(
         users=UserRepository(session),
         goals=GoalRepository(session),
         reserves=ReserveRepository(session),
         transaction=session,
+        clock=clock,
     )
 
 

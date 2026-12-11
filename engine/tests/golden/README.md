@@ -60,3 +60,19 @@ So when a planning change is intended: bump `ENGINE_VERSION` in
 requires them to match; then run `uv lock`), write the ADR, run the update command, and review the
 rewritten `expected` sections in the diff. Only the scenarios whose output really changed are
 rewritten and restamped.
+
+## Retiring a scenario
+
+Scenarios are never edited to make them pass. When an accepted rule change makes a scenario's
+inputs invalid, the scenario is **retired**:
+- its file stays in place, unedited;
+- it is listed below with the reason;
+- it is added to `RETIRED` in `test_golden_scenarios.py`, with the error the engine now gives;
+- a new scenario takes over its coverage.
+
+A retired scenario is still checked: the test asserts that the engine refuses its inputs with
+that error, so it can never quietly start passing or failing for some other reason.
+
+| Scenario | Retired in | Why | Coverage moved to |
+|---|---|---|---|
+| `02_two_jobs_different_schedules` | engine 0.4.0 | Its emergency fund has no target date. Since ADR 0022 an emergency fund is paced to its target date, and the engine refuses one without a date (the database already did). | `12_two_jobs_with_a_dated_emergency_fund`: the same two jobs, combined timeline, moved payday and prorated groceries, with a dated fund. |

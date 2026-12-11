@@ -1,0 +1,111 @@
+{
+  "description": "An emergency fund of $1,000 ($400 saved) whose target date, Mar 15 2026, has passed. Planned on Oct 2 2026, its date moves forward in fixed 6-month steps from the original date: Sep 15 2026 has passed too, so it is aimed at Mar 15 2027. That date is fixed, not 6 months from each payday. 12 paychecks come before it, so it asks for $600 / 12 = $50. The reason is emergency_fund_date_passed, so the line asks for a new date. Safe to Spend $1,250. Scenario 17 is the same fund on its last paycheck before Mar 15 2027.",
+  "expected_from_engine": "0.4.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02"
+    },
+    "state": {
+      "available_balance": "0.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "goals": [
+        {
+          "id": "ef",
+          "name": "Emergency fund",
+          "kind": "emergency",
+          "target": "1000.00",
+          "priority": 1,
+          "deadline": "2026-03-15",
+          "current": "400.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "1250.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $1,250: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "200.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $200 for Groceries to cover this pay period."
+      },
+      {
+        "tier": "emergency_fund",
+        "target_id": "ef",
+        "requested": "50.00",
+        "funded": "50.00",
+        "basis": {
+          "reason": "emergency_fund_date_passed",
+          "name": "Emergency fund",
+          "total": "1000.00",
+          "set_aside": "400.00",
+          "due": "2026-03-15",
+          "paychecks": 12,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $50 toward Emergency fund because $600 of its $1,000 is still needed; its date (Mar 15) has passed, so it is now aimed at Mar 15, 2027, split across the 12 paychecks before then. Pick a new date to replace it."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "ef",
+        "name": "Emergency fund",
+        "deadline": "2026-03-15",
+        "contribution": "50.00",
+        "still_needed": "550.00",
+        "projected_date": "2027-03-05",
+        "status": "deadline_passed",
+        "rate": "50.00",
+        "suggested_deadline": "2027-03-05",
+        "explanation": "Emergency fund's date (Mar 15) has passed. At $50 a paycheck it would be reached by Mar 5, 2027; consider that as its new date."
+      }
+    ]
+  }
+}

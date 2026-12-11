@@ -34,7 +34,16 @@ class AllocationResponse(BaseModel):
     name: str
     requested_cents: int
     funded_cents: int
-    shortfall_cents: int
+    shortfall_cents: int = Field(
+        description="How much less than requested the line got, for any line, goals included."
+    )
+    is_shortfall: bool = Field(
+        description=(
+            "True only for a bill, essential, or debt minimum that got less than it needs: "
+            "the red alert. A goal or the emergency fund getting less is not a shortfall; "
+            "it just takes longer (ADR 0023)."
+        )
+    )
     reason: Reason
     total_cents: int = Field(
         description="The bill amount, debt minimum, essential's amount per period, or goal target."
@@ -62,12 +71,16 @@ class AllocationResponse(BaseModel):
 
 
 class GoalProjectionResponse(BaseModel):
-    """When a goal would be reached if this paycheck's contribution repeated every paycheck."""
+    """When a goal would be reached: this paycheck at its contribution, every later paycheck
+    at ``rate_cents``, what an expected-amount paycheck puts in (ADR 0023)."""
 
     goal_id: uuid.UUID | None = Field(description="null once the goal is deleted.")
     name: str
     deadline: date | None
-    contribution_cents: int
+    contribution_cents: int = Field(description="What this paycheck put toward the goal.")
+    rate_cents: int = Field(
+        description="What each later paycheck is assumed to put toward it, at its expected amount."
+    )
     still_needed_cents: int
     projected_date: date | None
     status: GoalStatus

@@ -1,6 +1,6 @@
 {
   "description": "The worked example, but the Oct 2 paycheck came in at $700 instead of $1,500 (actual amount recorded). Rent ($400), groceries ($200) and the car loan ($75) are still covered; the camera asks for $66.67 and gets the last $25. Safe to Spend $0. At $25 a paycheck the camera would finish Oct 12 2029, after its Nov 20 2027 deadline.",
-  "expected_from_engine": "0.3.0",
+  "expected_from_engine": "0.4.0",
   "input": {
     "as_of": "2026-10-02",
     "paycheck": {
@@ -68,7 +68,7 @@
     "safe_to_spend": "0.00",
     "reserve_deficit": "0.00",
     "next_pay_date": "2026-10-16",
-    "summary": "Safe to Spend is $0: this paycheck can't cover everything, and 1 item is short.",
+    "summary": "Safe to Spend is $0: everything left went to your goals, and Camera got less than its plan this time.",
     "allocations": [
       {
         "tier": "bill",
@@ -160,7 +160,7 @@
           "paid_through": null,
           "paid_ahead_on": null
         },
-        "explanation": "Camera needs $66.67 from this paycheck because its $2,000 is needed by Nov 20, 2027, split across the 30 paychecks before then. Only $25 could go toward it this time, so it will take longer."
+        "explanation": "Camera's plan calls for $66.67 because its $2,000 is needed by Nov 20, 2027, split across the 30 paychecks before then. This paycheck could put $25 toward it."
       }
     ],
     "goal_projections": [
@@ -170,10 +170,11 @@
         "deadline": "2027-11-20",
         "contribution": "25.00",
         "still_needed": "1975.00",
-        "projected_date": "2029-10-12",
+        "projected_date": "2027-11-26",
         "status": "behind",
-        "suggested_deadline": "2029-10-12",
-        "explanation": "At $25 a paycheck, Camera will be reached by Oct 12, 2029, which misses its deadline of Nov 20, 2027. Consider moving it to Oct 12, 2029."
+        "rate": "66.67",
+        "suggested_deadline": "2027-11-26",
+        "explanation": "This paycheck put $25 toward Camera. At $66.67 a paycheck after this, it will be reached by Nov 26, 2027, which misses its deadline of Nov 20, 2027. Consider moving it to Nov 26, 2027."
       }
     ]
   }

@@ -40,6 +40,7 @@ export function GoalNewScreen() {
     <Screen>
       <GoalForm
         initial={EMPTY_GOAL}
+        isNew
         submitLabel="Add goal"
         isPending={create.isPending}
         error={create.error}
@@ -69,6 +70,7 @@ export function GoalEditScreen() {
       {(goal, removeButton) => (
         <GoalForm
           initial={goalValues(goal)}
+          isNew={false}
           submitLabel="Save changes"
           isPending={update.isPending}
           error={update.error}

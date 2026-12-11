@@ -190,7 +190,11 @@ class Debt:
 
 @dataclass(frozen=True, slots=True)
 class Goal:
-    """Something to save for. ``current`` may exceed ``target`` once it is reached."""
+    """Something to save for. ``current`` may exceed ``target`` once it is reached.
+
+    ``deadline`` is optional, except for the emergency fund: there it is the target
+    date the fund is paced to, and it is required (ADR 0022).
+    """
 
     id: str
     name: str
@@ -210,6 +214,44 @@ class Goal:
         _require_priority(self.priority)
         if self.deadline is not None:
             require_date(self.deadline, "deadline")
+        elif self.kind is GoalKind.EMERGENCY:
+            # It is paced to its target date (ADR 0022); the backend always stores one.
+            raise ValueError("an emergency goal needs a target date (deadline)")
+
+
+# An emergency fund's target date, when the user sets none: this many months after
+# the goal is created (ADR 0022).
+EMERGENCY_FUND_DEFAULT_MONTHS = 6
+
+
+def emergency_fund_default_target(day: date) -> date:
+    """The target date an emergency fund created on ``day`` gets by default (ADR 0022).
+
+    Six calendar months later, on the same day of the month, or on the month's last
+    day when that month is shorter: Aug 31 gives Feb 28.
+    """
+    require_date(day, "day")
+    year, month = add_months(day.year, day.month, EMERGENCY_FUND_DEFAULT_MONTHS)
+    return clamped_date(year, month, day.day)
+
+
+def emergency_fund_effective_target(target: date, pay_date: date, as_of: date) -> date:
+    """The date an emergency fund is paced to when its target date has passed (ADR 0022).
+
+    ``target`` itself while it is still ahead: after ``as_of`` and after the pay date
+    (a paycheck on the target date does not count toward it, as with every deadline).
+    Otherwise target + 6 months, + 12, and so on: the first that is ahead. Each step is
+    counted from ``target``, so a date on the 31st never drifts to the 28th. Fixed by
+    stored data only, so the fund really fills by it, unlike a window that moves.
+    """
+    require_date(target, "target")
+    steps = 0
+    while True:
+        year, month = add_months(target.year, target.month, steps * EMERGENCY_FUND_DEFAULT_MONTHS)
+        effective = clamped_date(year, month, target.day)
+        if effective >= as_of and effective > pay_date:
+            return effective
+        steps += 1
 
 
 @dataclass(frozen=True, slots=True)

@@ -552,9 +552,15 @@ def goals() -> FakeGoals:
 
 @pytest.fixture
 def goal_service(
-    user_lock: FakeUserLock, goals: FakeGoals, reserves: FakeReserves, transaction: FakeTransaction
+    user_lock: FakeUserLock,
+    goals: FakeGoals,
+    reserves: FakeReserves,
+    transaction: FakeTransaction,
+    clock: FakeClock,
 ) -> GoalService:
-    return GoalService(users=user_lock, goals=goals, reserves=reserves, transaction=transaction)
+    return GoalService(
+        users=user_lock, goals=goals, reserves=reserves, transaction=transaction, clock=clock
+    )
 
 
 @pytest.fixture

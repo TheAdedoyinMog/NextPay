@@ -319,7 +319,7 @@ export interface paths {
         put?: never;
         /**
          * Add a goal
-         * @description A second emergency goal is refused with 409 `emergency_goal_exists`.
+         * @description A second emergency goal is refused with 409 `emergency_goal_exists`. An emergency goal sent without a deadline gets 6 months from today as its target date (ADR 0022).
          */
         post: operations["create_goal_goals_post"];
         delete?: never;
@@ -339,7 +339,7 @@ export interface paths {
         get: operations["get_goal_goals__goal_id__get"];
         /**
          * Replace a goal
-         * @description Send the whole goal: every field is replaced. Making it a second emergency goal is refused with 409 `emergency_goal_exists`.
+         * @description Send the whole goal: every field is replaced. Making it a second emergency goal is refused with 409 `emergency_goal_exists`. An emergency goal must keep a target date: a null deadline is refused with 422 (ADR 0022).
          */
         put: operations["replace_goal_goals__goal_id__put"];
         post?: never;
@@ -624,8 +624,16 @@ export interface components {
             requested_cents: number;
             /** Funded Cents */
             funded_cents: number;
-            /** Shortfall Cents */
+            /**
+             * Shortfall Cents
+             * @description How much less than requested the line got, for any line, goals included.
+             */
             shortfall_cents: number;
+            /**
+             * Is Shortfall
+             * @description True only for a bill, essential, or debt minimum that got less than it needs: the red alert. A goal or the emergency fund getting less is not a shortfall; it just takes longer (ADR 0023).
+             */
+            is_shortfall: boolean;
             reason: components["schemas"]["Reason"];
             /**
              * Total Cents
@@ -1100,7 +1108,8 @@ export interface components {
         };
         /**
          * GoalProjectionResponse
-         * @description When a goal would be reached if this paycheck's contribution repeated every paycheck.
+         * @description When a goal would be reached: this paycheck at its contribution, every later paycheck
+         *     at ``rate_cents``, what an expected-amount paycheck puts in (ADR 0023).
          */
         GoalProjectionResponse: {
             /**
@@ -1112,8 +1121,16 @@ export interface components {
             name: string;
             /** Deadline */
             deadline: string | null;
-            /** Contribution Cents */
+            /**
+             * Contribution Cents
+             * @description What this paycheck put toward the goal.
+             */
             contribution_cents: number;
+            /**
+             * Rate Cents
+             * @description What each later paycheck is assumed to put toward it, at its expected amount.
+             */
+            rate_cents: number;
             /** Still Needed Cents */
             still_needed_cents: number;
             /** Projected Date */
@@ -1126,6 +1143,29 @@ export interface components {
             suggested_deadline: string | null;
             /** Explanation */
             explanation: string;
+        };
+        /**
+         * GoalReplaceRequest
+         * @description PUT: an emergency fund must keep a target date (ADR 0022).
+         */
+        GoalReplaceRequest: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["GoalKind"];
+            /** Target Cents */
+            target_cents: number;
+            /**
+             * Current Cents
+             * @description Saved so far. May exceed the target.
+             */
+            current_cents: number;
+            /** Priority */
+            priority: number;
+            /**
+             * Deadline
+             * @description null: no deadline. An emergency fund's deadline is its target date (ADR 0022): sent as null on POST, it is set to 6 months from today.
+             */
+            deadline: string | null;
         };
         /**
          * GoalRequest
@@ -1146,7 +1186,7 @@ export interface components {
             priority: number;
             /**
              * Deadline
-             * @description null: no deadline.
+             * @description null: no deadline. An emergency fund's deadline is its target date (ADR 0022): sent as null on POST, it is set to 6 months from today.
              */
             deadline: string | null;
         };
@@ -1432,7 +1472,7 @@ export interface components {
          * @description Why a target asked for money. Values are stable strings for storage.
          * @enum {string}
          */
-        Reason: "bill_due" | "essential" | "essential_prorated" | "debt_minimum" | "debt_payoff" | "emergency_fund" | "goal_deadline" | "goal_no_deadline" | "goal_deadline_passed";
+        Reason: "bill_due" | "essential" | "essential_prorated" | "debt_minimum" | "debt_payoff" | "emergency_fund" | "emergency_fund_date_passed" | "goal_deadline" | "goal_no_deadline" | "goal_deadline_passed";
         /** RefreshRequest */
         RefreshRequest: {
             /**
@@ -2910,7 +2950,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GoalRequest"];
+                "application/json": components["schemas"]["GoalReplaceRequest"];
             };
         };
         responses: {

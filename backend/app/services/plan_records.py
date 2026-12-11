@@ -39,6 +39,10 @@ class ExplainedAllocation:
     # None once the bill, expense, debt, or goal has been deleted.
     target_id: uuid.UUID | None
     explanation: str
+    # From the engine, which does all money math: how much less than requested the line
+    # got, and whether that is a shortfall (a bill, essential, or debt minimum; ADR 0023).
+    shortfall_cents: int
+    is_shortfall: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +115,7 @@ def new_plan_rows(
             deadline=projection.deadline,
             contribution_cents=projection.contribution.cents,
             still_needed_cents=projection.still_needed.cents,
+            rate_cents=projection.rate.cents,
             projected_date=projection.projected_date,
             status=projection.status,
         )
@@ -211,6 +216,7 @@ def _engine_projection(row: GoalProjection) -> engine.GoalProjection:
         still_needed=engine.Money(row.still_needed_cents),
         projected_date=row.projected_date,
         status=row.status,
+        rate=engine.Money(row.rate_cents),
     )
 
 
@@ -232,7 +238,11 @@ def describe(
         summary=engine.explain_plan(result),
         allocations=tuple(
             ExplainedAllocation(
-                row, allocation_target(row), engine.explain_allocation(allocation, result)
+                row,
+                allocation_target(row),
+                engine.explain_allocation(allocation, result),
+                allocation.shortfall.cents,
+                allocation.is_shortfall,
             )
             for row, allocation in zip(allocations, result.allocations, strict=True)
         ),

@@ -7,6 +7,7 @@ build its own wording from the same reason codes.
 
 from datetime import date
 
+from nextpay_engine.domain import emergency_fund_effective_target
 from nextpay_engine.money import Money
 from nextpay_engine.planning import (
     Allocation,
@@ -38,50 +39,73 @@ def explain_allocation(allocation: Allocation, plan: PlanResult) -> str:
     across the 2 paychecks before then."
     """
     basis = allocation.basis
-    if allocation.is_underfunded:
-        lead = f"{basis.name} needs {_money(allocation.requested)} from this paycheck"
+    requested = _money(allocation.requested)
+    if allocation.is_shortfall:
+        sentence = f"{basis.name} needs {requested} from this paycheck {_why(basis, plan)}."
+        covered = "Nothing" if allocation.funded.is_zero() else f"Only {_money(allocation.funded)}"
+        sentence += f" {covered} could be covered, so you're {_money(allocation.shortfall)} short."
+    elif allocation.is_underfunded:
+        # Savings that get less are not short: they just take longer (ADR 0023).
+        sentence = f"{basis.name}'s plan calls for {requested} {_why(basis, plan)}."
+        if allocation.funded.is_zero():
+            sentence += " This paycheck couldn't put anything toward it."
+        else:
+            sentence += f" This paycheck could put {_money(allocation.funded)} toward it."
     else:
         verb, preposition = _VERBS[allocation.tier]
-        lead = f"We {verb} {_money(allocation.requested)} {preposition} {basis.name}"
-    sentence = f"{lead} {_why(basis, plan)}."
-    if allocation.is_underfunded:
-        covered = "Nothing" if allocation.funded.is_zero() else f"Only {_money(allocation.funded)}"
-        if allocation.tier in _SAVINGS_TIERS:
-            sentence += f" {covered} could go toward it this time, so it will take longer."
-        else:
-            sentence += (
-                f" {covered} could be covered, so you're {_money(allocation.shortfall)} short."
-            )
+        sentence = f"We {verb} {requested} {preposition} {basis.name} {_why(basis, plan)}."
+    if basis.reason is Reason.EMERGENCY_FUND_DATE_PASSED:
+        sentence += " Pick a new date to replace it."
     if basis.paid_ahead:
         sentence += f" {_paid_ahead(allocation.tier, basis, plan)}"
     return sentence
 
 
 def explain_projection(projection: GoalProjection, plan: PlanResult) -> str:
-    """When the goal would be reached at this paycheck's rate, and against what date."""
-    name, rate = projection.name, _money(projection.contribution)
+    """When the goal would be reached, and against what date.
+
+    This paycheck counts at what it put in; later ones at ``rate``, what an
+    expected-amount paycheck puts in (ADR 0023). When the two differ, the sentence
+    says so; when they are the same, it reads as it always has.
+    """
+    name, contribution = projection.name, projection.contribution
     when = projection.projected_date
     if projection.status is GoalStatus.COMPLETE:
-        if projection.contribution.is_positive():
+        if contribution.is_positive():
             return f"This paycheck finishes {name}."
         return f"{name} is fully funded."
+    if projection.rate != contribution:
+        if contribution.is_positive():
+            opening = f"This paycheck put {_money(contribution)} toward {name}. "
+        else:
+            opening = f"Nothing went toward {name} this paycheck. "
+        subject, rate, pace = (
+            "it",
+            f"{_money(projection.rate)} a paycheck after this",
+            projection.rate,
+        )
+    else:
+        opening, subject, rate, pace = "", name, f"{_money(contribution)} a paycheck", contribution
     if projection.status is GoalStatus.DEADLINE_PASSED:
         passed = projection.deadline
         assert passed is not None
-        opening = f"{name}'s date ({_date(passed, plan)}) {_overdue(passed, plan)}."
+        overdue = f"{name}'s date ({_date(passed, plan)}) {_overdue(passed, plan)}."
         if when is None:
-            return f"{opening} Pick a new date to put it back on a schedule."
+            return f"{opening}{overdue} Pick a new date to put it back on a schedule."
         return (
-            f"{opening} At {rate} a paycheck it would be reached by {_date(when, plan)}; "
+            f"{opening}{overdue} At {rate} it would be reached by {_date(when, plan)}; "
             "consider that as its new date."
         )
 
     if when is not None:
-        progress = f"At {rate} a paycheck, {name} will be reached by {_date(when, plan)}"
-    elif projection.contribution.is_positive():
-        progress = f"At {rate} a paycheck, {name} is more than ten years away"
+        progress = f"At {rate}, {subject} will be reached by {_date(when, plan)}"
+    elif pace.is_positive():
+        progress = f"At {rate}, {subject} is more than ten years away"
+    elif opening:
+        progress = "Nothing more is expected to go toward it"
     else:
         progress = f"Nothing went toward {name} this paycheck"
+    progress = opening + progress
     if projection.deadline is None:
         return f"{progress}."
     deadline = _date(projection.deadline, plan)
@@ -104,15 +128,27 @@ def explain_plan(plan: PlanResult) -> str:
         )
     if plan.safe_to_spend.is_positive():
         return f"Safe to Spend is {_money(plan.safe_to_spend)}: what's left after everything above."
-    short = plan.underfunded
-    if not short:
+    short = plan.shortfalls
+    if short:
+        items = "1 item is" if len(short) == 1 else f"{len(short)} items are"
+        sentence = f"Safe to Spend is $0: this paycheck can't cover everything, and {items} short."
+        bills = [a.basis.name for a in short if a.tier is Tier.BILL]
+        if bills:
+            sentence += f" Bills not fully covered: {', '.join(bills)}."
+        return sentence
+    # Only savings got less: not a shortfall, they just take longer (ADR 0023).
+    less = [a.basis.name for a in plan.underfunded]
+    if not less:
         return "Safe to Spend is $0: everything above used the whole paycheck."
-    items = "1 item is" if len(short) == 1 else f"{len(short)} items are"
-    sentence = f"Safe to Spend is $0: this paycheck can't cover everything, and {items} short."
-    bills = [a.basis.name for a in short if a.tier is Tier.BILL]
-    if bills:
-        sentence += f" Bills not fully covered: {', '.join(bills)}."
-    return sentence
+    if len(less) == 1:
+        return (
+            "Safe to Spend is $0: everything left went to your goals, and "
+            f"{less[0]} got less than its plan this time."
+        )
+    return (
+        "Safe to Spend is $0: everything left went to your goals, and "
+        f"{len(less)} goals got less than their plan this time: {', '.join(less)}."
+    )
 
 
 # --- Reasons ----------------------------------------------------------------
@@ -136,17 +172,29 @@ def _why(basis: Basis, plan: PlanResult) -> str:
                 f"to cover the {days} until your next paycheck, "
                 f"at {total} per {basis.days_in_period}-day pay period"
             )
+        case Reason.EMERGENCY_FUND if basis.paychecks is not None and basis.due is not None:
+            # Paced to its target date (ADR 0022).
+            return (
+                f"because {_still_needed(basis)} needed by {_date(basis.due, plan)}, "
+                f"{_spread(basis.paychecks)}"
+            )
+        case Reason.EMERGENCY_FUND_DATE_PASSED:
+            assert basis.due is not None and basis.paychecks is not None
+            aim = emergency_fund_effective_target(basis.due, plan.paycheck.pay_date, plan.as_of)
+            return (
+                f"because {_still_needed(basis)} needed; its date ({_date(basis.due, plan)}) "
+                f"{_overdue(basis.due, plan)}, so it is now aimed at {_date(aim, plan)}, "
+                f"{_spread(basis.paychecks)}"
+            )
         case Reason.EMERGENCY_FUND:
+            # Plans stored before engine 0.4.0: the whole gap, all at once.
             progress = f" ({_money(basis.set_aside)} saved so far)" if basis.set_aside else ""
             return f"to reach its {total} target{progress}"
         case Reason.GOAL_DEADLINE:
             assert basis.due is not None and basis.paychecks is not None
-            if basis.set_aside:
-                needed = f"{_money(basis.total - basis.set_aside)} of its {total} is still"
-            else:
-                needed = f"its {total} is"
             return (
-                f"because {needed} needed by {_date(basis.due, plan)}, {_spread(basis.paychecks)}"
+                f"because {_still_needed(basis)} needed by {_date(basis.due, plan)}, "
+                f"{_spread(basis.paychecks)}"
             )
         case Reason.GOAL_NO_DEADLINE:
             return _leftover_share(basis)
@@ -156,6 +204,14 @@ def _why(basis: Basis, plan: PlanResult) -> str:
                 f"{_leftover_share(basis)}, since its date ({_date(basis.due, plan)}) "
                 f"{_overdue(basis.due, plan)}"
             )
+
+
+def _still_needed(basis: Basis) -> str:
+    """ "$750 of its $1,000 is still", or "its $1,000 is" when nothing is saved yet."""
+    total = _money(basis.total)
+    if basis.set_aside:
+        return f"{_money(basis.total - basis.set_aside)} of its {total} is still"
+    return f"its {total} is"
 
 
 def _due(subject: str, basis: Basis, plan: PlanResult) -> str:

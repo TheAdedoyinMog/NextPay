@@ -1,6 +1,6 @@
 {
   "description": "The design doc's worked example. $1,500 biweekly, planned on Oct 2 2026 with $0 on hand: $800 rent due the 20th, $200 groceries a period, a $150 car-loan minimum due the 20th, and a $2,000 camera by Nov 20 2027. Rent and the car loan split across the 2 paychecks before Oct 20; the camera splits across 30 paychecks, rounded up. Safe to Spend $758.33.",
-  "expected_from_engine": "0.3.0",
+  "expected_from_engine": "0.4.0",
   "input": {
     "as_of": "2026-10-02",
     "paycheck": {
@@ -171,6 +171,7 @@
         "still_needed": "1933.33",
         "projected_date": "2027-11-12",
         "status": "on_track",
+        "rate": "66.67",
         "suggested_deadline": null,
         "explanation": "At $66.67 a paycheck, Camera will be reached by Nov 12, 2027, ahead of its deadline of Nov 20, 2027."
       }

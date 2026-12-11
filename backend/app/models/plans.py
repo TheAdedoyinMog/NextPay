@@ -164,6 +164,7 @@ class GoalProjection(UserOwnedMixin, CreatedAtMixin, Base):
         CheckConstraint("position >= 0", name="position_not_negative"),
         CheckConstraint("contribution_cents >= 0", name="contribution_not_negative"),
         CheckConstraint("still_needed_cents >= 0", name="still_needed_not_negative"),
+        CheckConstraint("rate_cents >= 0", name="rate_not_negative"),
     )
 
     plan_id: Mapped[uuid.UUID]
@@ -176,3 +177,6 @@ class GoalProjection(UserOwnedMixin, CreatedAtMixin, Base):
     still_needed_cents: Mapped[Cents]
     projected_date: Mapped[date | None]
     status: Mapped[GoalStatus] = mapped_column(str_enum(GoalStatus, "status"))
+    # What each later paycheck is assumed to put toward the goal: at its expected
+    # amount (ADR 0023). Sorted after the timestamp because a migration added it.
+    rate_cents: Mapped[Cents] = mapped_column(sort_order=2)

@@ -22,7 +22,9 @@ JOB = IncomeSource("job", "Job", Biweekly(date(2026, 10, 2)), Money(150_000))
 RENT = Bill("rent", "Rent", Money(80_000), EveryNMonths(date(2026, 1, 1)), priority=1)
 GROCERIES = EssentialExpense("groceries", "Groceries", Money(20_000))
 CAR = Debt("car", "Car", Money(900_000), 699, Money(15_000), due_day=20)
-EMERGENCY = Goal("ef", "Emergency fund", GoalKind.EMERGENCY, Money(100_000), Money(0), 1)
+EMERGENCY = Goal(
+    "ef", "Emergency fund", GoalKind.EMERGENCY, Money(100_000), Money(0), 1, date(2027, 4, 2)
+)
 CAMERA = Goal("camera", "Camera", GoalKind.PURCHASE, Money(200_000), Money(0), 2)
 
 STATE = FinancialState(

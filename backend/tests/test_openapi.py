@@ -25,6 +25,7 @@ RESOURCE_REQUESTS = [
     "EssentialExpenseRequest",
     "DebtRequest",
     "GoalRequest",
+    "GoalReplaceRequest",
     "BalanceSnapshotRequest",
     "SettingsRequest",
     "ActualAmountRequest",
@@ -65,7 +66,12 @@ def test_every_request_field_is_required_and_no_others_are_allowed(name: str) ->
 
 
 @pytest.mark.parametrize(
-    ("name", "field"), [("BillRequest", "repeat_every_months"), ("GoalRequest", "deadline")]
+    ("name", "field"),
+    [
+        ("BillRequest", "repeat_every_months"),
+        ("GoalRequest", "deadline"),
+        ("GoalReplaceRequest", "deadline"),
+    ],
 )
 def test_a_nullable_field_is_required_and_says_it_takes_null(name: str, field: str) -> None:
     schema = SCHEMAS[name]

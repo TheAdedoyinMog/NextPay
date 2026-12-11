@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import CurrentUser, GoalServiceDep, ReserveServiceDep
 from app.api.errors import error_responses
 from app.api.mappers import to_goal_input, to_goal_list_response, to_goal_response
-from app.schemas.goals import GoalListResponse, GoalRequest, GoalResponse
+from app.schemas.goals import GoalListResponse, GoalReplaceRequest, GoalRequest, GoalResponse
 from nextpay_engine import GoalKind, ReserveKind
 
 router = APIRouter(prefix="/goals", tags=["goals"])
@@ -19,11 +19,14 @@ router = APIRouter(prefix="/goals", tags=["goals"])
     status_code=status.HTTP_201_CREATED,
     responses=error_responses(401, 409, 422),
     summary="Add a goal",
-    description="A second emergency goal is refused with 409 `emergency_goal_exists`.",
+    description=(
+        "A second emergency goal is refused with 409 `emergency_goal_exists`. An emergency "
+        "goal sent without a deadline gets 6 months from today as its target date (ADR 0022)."
+    ),
 )
 def create_goal(body: GoalRequest, user: CurrentUser, goals: GoalServiceDep) -> GoalResponse:
     # A new goal has nothing set aside yet.
-    return to_goal_response(goals.create(user.id, to_goal_input(body)), {})
+    return to_goal_response(goals.create(user, to_goal_input(body)), {})
 
 
 @router.get("", responses=error_responses(401, 422), summary="List your goals")
@@ -53,12 +56,13 @@ def get_goal(
     summary="Replace a goal",
     description=(
         "Send the whole goal: every field is replaced. Making it a second emergency goal "
-        "is refused with 409 `emergency_goal_exists`."
+        "is refused with 409 `emergency_goal_exists`. An emergency goal must keep a target "
+        "date: a null deadline is refused with 422 (ADR 0022)."
     ),
 )
 def replace_goal(
     goal_id: uuid.UUID,
-    body: GoalRequest,
+    body: GoalReplaceRequest,
     user: CurrentUser,
     goals: GoalServiceDep,
     reserves: ReserveServiceDep,

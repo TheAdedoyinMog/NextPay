@@ -5,6 +5,7 @@ always produce the same plan. See docs/adr/0002-engine-as-separate-package.md.
 """
 
 from nextpay_engine.domain import (
+    EMERGENCY_FUND_DEFAULT_MONTHS,
     Bill,
     Debt,
     EssentialExpense,
@@ -16,6 +17,8 @@ from nextpay_engine.domain import (
     PaymentKind,
     Reserve,
     ReserveKind,
+    emergency_fund_default_target,
+    emergency_fund_effective_target,
     paycheck_timeline,
 )
 from nextpay_engine.explanations import explain_allocation, explain_plan, explain_projection
@@ -34,9 +37,10 @@ from nextpay_engine.planning import (
 from nextpay_engine.recurrence import BillRecurrence, EveryNMonths, OneTime
 from nextpay_engine.state import FinancialState
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 
 __all__ = [
+    "EMERGENCY_FUND_DEFAULT_MONTHS",
     "ENGINE_VERSION",
     "Allocation",
     "Basis",
@@ -66,6 +70,8 @@ __all__ = [
     "SemiMonthly",
     "Tier",
     "Weekly",
+    "emergency_fund_default_target",
+    "emergency_fund_effective_target",
     "explain_allocation",
     "explain_plan",
     "explain_projection",

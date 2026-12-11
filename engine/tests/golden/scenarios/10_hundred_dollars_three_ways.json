@@ -1,6 +1,6 @@
 {
   "description": "$100 split three ways, twice. A $100 utilities bill due Nov 1 2026 (a Sunday) splits across Oct 2, Oct 16 and Oct 30: $33.33 now, the odd cent saved for the last paycheck. Then the 20% leftover share is exactly $100 ($533.33 paycheck - $33.33 = $500), shared by three equal-priority goals without a deadline: $33.33, $33.33, and $33.34 to the last by id (trip).",
-  "expected_from_engine": "0.3.0",
+  "expected_from_engine": "0.4.0",
   "input": {
     "as_of": "2026-10-02",
     "paycheck": {
@@ -172,6 +172,7 @@
         "still_needed": "466.67",
         "projected_date": "2027-04-30",
         "status": "no_deadline",
+        "rate": "33.33",
         "suggested_deadline": null,
         "explanation": "At $33.33 a paycheck, Bike will be reached by Apr 30, 2027."
       },
@@ -183,6 +184,7 @@
         "still_needed": "466.67",
         "projected_date": "2027-04-30",
         "status": "no_deadline",
+        "rate": "33.33",
         "suggested_deadline": null,
         "explanation": "At $33.33 a paycheck, Laptop will be reached by Apr 30, 2027."
       },
@@ -194,6 +196,7 @@
         "still_needed": "466.66",
         "projected_date": "2027-04-16",
         "status": "no_deadline",
+        "rate": "33.34",
         "suggested_deadline": null,
         "explanation": "At $33.34 a paycheck, Trip will be reached by Apr 16, 2027."
       }

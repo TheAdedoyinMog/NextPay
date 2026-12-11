@@ -1,0 +1,224 @@
+{
+  "description": "The worked example plus an emergency fund of $1,000 with $200 saved, due Apr 2 2027. It keeps its place ahead of other goals but is paced like them: $800 across the 13 paychecks before Apr 2, rounded up, is $61.54. Rent $400, groceries $200, car $75, emergency fund $61.54, camera $66.67. Safe to Spend $696.79. At $61.54 a paycheck the fund is reached Mar 19 2027, ahead of its date.",
+  "expected_from_engine": "0.4.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02"
+    },
+    "state": {
+      "available_balance": "0.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "800.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-20",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "debts": [
+        {
+          "id": "car",
+          "name": "Car loan",
+          "balance": "9000.00",
+          "apr_bps": 699,
+          "minimum_payment": "150.00",
+          "due_day": 20
+        }
+      ],
+      "goals": [
+        {
+          "id": "ef",
+          "name": "Emergency fund",
+          "kind": "emergency",
+          "target": "1000.00",
+          "current": "200.00",
+          "priority": 1,
+          "deadline": "2027-04-02"
+        },
+        {
+          "id": "camera",
+          "name": "Camera",
+          "kind": "purchase",
+          "target": "2000.00",
+          "current": "0.00",
+          "priority": 2,
+          "deadline": "2027-11-20"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "696.79",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $696.79: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "400.00",
+        "funded": "400.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "800.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $400 toward Rent because the $800 bill is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "200.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $200 for Groceries to cover this pay period."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "car",
+        "requested": "75.00",
+        "funded": "75.00",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Car loan",
+          "total": "150.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $75 toward Car loan because the $150 minimum payment is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "emergency_fund",
+        "target_id": "ef",
+        "requested": "61.54",
+        "funded": "61.54",
+        "basis": {
+          "reason": "emergency_fund",
+          "name": "Emergency fund",
+          "total": "1000.00",
+          "set_aside": "200.00",
+          "due": "2027-04-02",
+          "paychecks": 13,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $61.54 toward Emergency fund because $800 of its $1,000 is still needed by Apr 2, 2027, split across the 13 paychecks before then."
+      },
+      {
+        "tier": "goal",
+        "target_id": "camera",
+        "requested": "66.67",
+        "funded": "66.67",
+        "basis": {
+          "reason": "goal_deadline",
+          "name": "Camera",
+          "total": "2000.00",
+          "set_aside": "0.00",
+          "due": "2027-11-20",
+          "paychecks": 30,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $66.67 toward Camera because its $2,000 is needed by Nov 20, 2027, split across the 30 paychecks before then."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "ef",
+        "name": "Emergency fund",
+        "deadline": "2027-04-02",
+        "contribution": "61.54",
+        "still_needed": "738.46",
+        "projected_date": "2027-03-19",
+        "status": "on_track",
+        "rate": "61.54",
+        "suggested_deadline": null,
+        "explanation": "At $61.54 a paycheck, Emergency fund will be reached by Mar 19, 2027, ahead of its deadline of Apr 2, 2027."
+      },
+      {
+        "goal_id": "camera",
+        "name": "Camera",
+        "deadline": "2027-11-20",
+        "contribution": "66.67",
+        "still_needed": "1933.33",
+        "projected_date": "2027-11-12",
+        "status": "on_track",
+        "rate": "66.67",
+        "suggested_deadline": null,
+        "explanation": "At $66.67 a paycheck, Camera will be reached by Nov 12, 2027, ahead of its deadline of Nov 20, 2027."
+      }
+    ]
+  }
+}

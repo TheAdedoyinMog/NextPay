@@ -97,6 +97,10 @@ The dashboard's Safe to Spend falls when a payment goes beyond what was set asid
 A payment can be undone until the next plan is committed, which puts back exactly what it
 took: ADR 0017. Each payment names the occurrence it pays (`due_date`), and plans don't reserve
 again for what is already paid; a partial payment lowers what is still needed: ADR 0018.
+An emergency fund is paced to its target date (`deadline`), which it must have: created without
+one, it gets 6 months from today. A plan never depends on the order of its inputs, projections
+assume later paychecks are the expected amount, and `is_shortfall` marks the lines that are
+really short (a bill, essential or debt minimum; a goal getting less is not): ADRs 0021–0023.
 
 ### The mobile app
 

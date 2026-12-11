@@ -1,0 +1,224 @@
+{
+  "description": "Replaces retired scenario 02, with the same two jobs, bills and setup, and an emergency fund dated Apr 15 2027 (6 months after it was set up). $1,500 biweekly Fridays from Oct 9 and $400 tutoring on the 1st and 15th; planning the tutoring paycheck of Thu Oct 15 2026 with $300 on hand. The shared timeline after it is Oct 23 (job), Oct 30 (tutoring; Nov 1 is a Sunday, so it moves to Friday), Nov 6 (job). Groceries are per period of the larger job (14 days) and prorate to the 8 days until Oct 23: $114.29. Rent due Nov 1 splits across 3 paychecks ($266.66), the card due Oct 25 across 2 ($17.50), the phone due Oct 20 has only this one ($90). The emergency fund's $750 gap splits across the 25 paychecks (both jobs) before Apr 15: $30. Safe to Spend $181.55, where 02 had $0.",
+  "expected_from_engine": "0.4.0",
+  "input": {
+    "as_of": "2026-10-15",
+    "paycheck": {
+      "source_id": "tutoring",
+      "pay_date": "2026-10-15"
+    },
+    "state": {
+      "available_balance": "300.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-09"
+          },
+          "expected_amount": "1500.00"
+        },
+        {
+          "id": "tutoring",
+          "name": "Tutoring",
+          "schedule": {
+            "type": "semi_monthly",
+            "first_day": 1,
+            "second_day": 15
+          },
+          "expected_amount": "400.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "800.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-01",
+            "months": 1
+          }
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "amount": "90.00",
+          "priority": 2,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-20",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "debts": [
+        {
+          "id": "card",
+          "name": "Credit card",
+          "balance": "1200.00",
+          "apr_bps": 2499,
+          "minimum_payment": "35.00",
+          "due_day": 25
+        }
+      ],
+      "goals": [
+        {
+          "id": "ef",
+          "name": "Emergency fund",
+          "kind": "emergency",
+          "target": "1000.00",
+          "current": "250.00",
+          "priority": 1,
+          "deadline": "2027-04-15"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "181.55",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-23",
+    "summary": "Safe to Spend is $181.55: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "266.66",
+        "funded": "266.66",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "800.00",
+          "set_aside": "0.00",
+          "due": "2026-11-01",
+          "paychecks": 3,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $266.66 toward Rent because the $800 bill is due Nov 1 and is split across the 3 paychecks before then."
+      },
+      {
+        "tier": "bill",
+        "target_id": "phone",
+        "requested": "90.00",
+        "funded": "90.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Phone",
+          "total": "90.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $90 toward Phone because the $90 bill is due Oct 20, before your next paycheck."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "114.29",
+        "funded": "114.29",
+        "basis": {
+          "reason": "essential_prorated",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 8,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $114.29 for Groceries to cover the 8 days until your next paycheck, at $200 per 14-day pay period."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "card",
+        "requested": "17.50",
+        "funded": "17.50",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Credit card",
+          "total": "35.00",
+          "set_aside": "0.00",
+          "due": "2026-10-25",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $17.50 toward Credit card because the $35 minimum payment is due Oct 25 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "emergency_fund",
+        "target_id": "ef",
+        "requested": "30.00",
+        "funded": "30.00",
+        "basis": {
+          "reason": "emergency_fund",
+          "name": "Emergency fund",
+          "total": "1000.00",
+          "set_aside": "250.00",
+          "due": "2027-04-15",
+          "paychecks": 25,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $30 toward Emergency fund because $750 of its $1,000 is still needed by Apr 15, 2027, split across the 25 paychecks before then."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "ef",
+        "name": "Emergency fund",
+        "deadline": "2027-04-15",
+        "contribution": "30.00",
+        "still_needed": "720.00",
+        "projected_date": "2027-04-09",
+        "status": "on_track",
+        "rate": "30.00",
+        "suggested_deadline": null,
+        "explanation": "At $30 a paycheck, Emergency fund will be reached by Apr 9, 2027, ahead of its deadline of Apr 15, 2027."
+      }
+    ]
+  }
+}

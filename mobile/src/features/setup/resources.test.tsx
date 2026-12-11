@@ -271,6 +271,44 @@ describe('goals', () => {
     ).toBeTruthy();
   });
 
+  it('asks for the target date of an emergency fund, and sends null for 6 months from today', async () => {
+    await open('goals', 'Add goal');
+    await press('Add goal');
+    await type('Name', 'Rainy day');
+    await choose('Kind', 'Emergency fund');
+    await type('Target', '1000');
+
+    // The backend works out the date (ADR 0022); the app only shows the words.
+    expect(screen.getByRole('button', { name: 'Target date: 6 months from today' })).toBeTruthy();
+    expect(screen.queryByText('No deadline')).toBeNull();
+    await press('Add goal');
+
+    expect(await screen.findByText('Rainy day')).toBeTruthy();
+    expect(backend.lastBody('POST /goals')).toEqual({
+      name: 'Rainy day',
+      kind: 'emergency',
+      target_cents: 100000,
+      current_cents: 0,
+      priority: 1,
+      deadline: null,
+    });
+  });
+
+  it('never offers to clear the target date of an emergency fund on edit', async () => {
+    backend.seed(EMAIL, '/goals', {
+      ...CAMERA,
+      name: 'Emergency fund',
+      kind: 'emergency',
+      deadline: '2027-04-07',
+    });
+    await open('goals', 'Add goal');
+    await press('Emergency fund');
+
+    await press('Target date: Apr 7, 2027');
+    expect(screen.queryByText('6 months from today')).toBeNull();
+    expect(screen.queryByText('No deadline')).toBeNull();
+  });
+
   it('deletes after confirming', async () => {
     backend.seed(EMAIL, '/goals', CAMERA);
     await open('goals', 'Add goal');

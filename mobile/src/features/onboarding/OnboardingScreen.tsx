@@ -147,6 +147,7 @@ function GoalStep({ onDone }: { onDone: () => void }) {
       </Paragraph>
       <GoalForm
         initial={SUGGESTED_EMERGENCY_GOAL}
+        isNew
         submitLabel="Save goal"
         isPending={create.isPending}
         error={create.error}

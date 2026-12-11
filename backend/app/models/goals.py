@@ -18,6 +18,10 @@ class Goal(UserOwnedMixin, TimestampsMixin, Base):
         CheckConstraint("target_cents > 0", name="target_positive"),
         CheckConstraint("current_cents >= 0", name="current_not_negative"),
         CheckConstraint("priority >= 1", name="priority_positive"),
+        # An emergency fund is paced to its target date (ADR 0022).
+        CheckConstraint(
+            "kind <> 'emergency' OR deadline IS NOT NULL", name="emergency_has_target_date"
+        ),
         # FinancialState allows at most one emergency goal.
         Index(
             "ix_goals_one_emergency_per_user",

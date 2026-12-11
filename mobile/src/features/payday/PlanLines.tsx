@@ -83,7 +83,9 @@ function LineRow({ line, canPay }: { line: PlanLine; canPay: boolean }) {
         <Text style={styles.amount}>{formatCents(line.funded_cents)}</Text>
       </View>
       <Text style={styles.explanation}>{line.explanation}</Text>
-      {line.shortfall_cents > 0 ? (
+      {/* Red only for a bill, essential, or debt minimum; a goal getting less is not
+          a shortfall (ADR 0023). */}
+      {line.is_shortfall ? (
         <Text style={styles.short}>Short by {formatCents(line.shortfall_cents)}</Text>
       ) : null}
       {canPay && line.target_id && line.tier === 'bill' ? (

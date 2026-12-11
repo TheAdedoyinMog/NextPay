@@ -94,6 +94,11 @@ export function buildGoalRequest(values: GoalValues): Built {
 
 type Props = {
   initial: GoalValues;
+  /**
+   * Creating, not editing. An emergency fund's target date may be left empty only when
+   * creating: the backend then sets it 6 months from today (ADR 0022).
+   */
+  isNew: boolean;
   submitLabel: string;
   isPending: boolean;
   error: unknown;
@@ -105,6 +110,7 @@ type Props = {
 
 export function GoalForm({
   initial,
+  isNew,
   submitLabel,
   isPending,
   error,
@@ -115,6 +121,7 @@ export function GoalForm({
   const [values, set] = useFormValues(initial);
   const [local, setLocal] = useState<Partial<Record<Field, string>>>({});
   const shown = mergeErrors(local, formErrors(error, FIELD_FOR));
+  const isEmergency = values.kind === 'emergency';
   const submit = () => {
     const built = buildGoalRequest(values);
     setLocal(built.ok ? {} : built.errors);
@@ -159,13 +166,26 @@ export function GoalForm({
         hint="1 is the most important."
         error={shown.fields.priority}
       />
-      <DateField
-        label="Deadline"
-        value={values.deadline}
-        onChange={set('deadline')}
-        noneLabel="No deadline"
-        error={shown.fields.deadline}
-      />
+      {isEmergency ? (
+        // Paced to this date, which it always has (ADR 0022). The app only shows the
+        // words "6 months from today"; the backend works out the date.
+        <DateField
+          label="Target date"
+          value={values.deadline}
+          onChange={set('deadline')}
+          noneLabel={isNew ? '6 months from today' : undefined}
+          hint="Your emergency fund is saved toward this date, a little each paycheck."
+          error={shown.fields.deadline}
+        />
+      ) : (
+        <DateField
+          label="Deadline"
+          value={values.deadline}
+          onChange={set('deadline')}
+          noneLabel="No deadline"
+          error={shown.fields.deadline}
+        />
+      )}
       <FormError message={shown.form} />
       <ActionButton title={submitLabel} isPending={isPending} onPress={submit} />
       {secondaryAction}

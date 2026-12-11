@@ -46,6 +46,9 @@ def violates(session: Session, constraint: str) -> Iterator[None]:
     assert cause.diag.constraint_name == constraint
 
 
+FUND_DATE = date(2027, 4, 7)  # an emergency fund's target date (ADR 0022)
+
+
 def add_user(session: Session, email: str = "ada@example.com") -> User:
     user = User(email=email)
     session.add(user)
@@ -68,7 +71,14 @@ def add_income_source(session: Session, user: User) -> IncomeSource:
 
 def add_goal(session: Session, user: User, kind: GoalKind = GoalKind.SAVINGS) -> Goal:
     goal = Goal(
-        user_id=user.id, name="Camera", kind=kind, target_cents=200_000, current_cents=0, priority=1
+        user_id=user.id,
+        name="Camera",
+        kind=kind,
+        target_cents=200_000,
+        current_cents=0,
+        priority=1,
+        # An emergency fund always has a target date (ADR 0022).
+        deadline=FUND_DATE if kind is GoalKind.EMERGENCY else None,
     )
     session.add(goal)
     session.flush()
@@ -212,6 +222,7 @@ def test_a_user_has_at_most_one_emergency_goal(db_session: Session) -> None:
                 target_cents=100_000,
                 current_cents=0,
                 priority=1,
+                deadline=FUND_DATE,
             )
         )
 

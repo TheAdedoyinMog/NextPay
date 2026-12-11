@@ -1,6 +1,6 @@
 {
   "description": "Rent, groceries and the car loan from the worked example, plus two goals whose dates no longer help: a $1,000 trip (saved $400) whose Sep 30 2026 deadline has passed, and a $150 concert due Oct 2 2026, the payday itself. Both are funded from the 20% leftover share like goals without a deadline: $825 is left, so the share is $165, and the trip (priority 1) takes it all. The concert (priority 2) gets nothing and is asked for a new date.",
-  "expected_from_engine": "0.3.0",
+  "expected_from_engine": "0.4.0",
   "input": {
     "as_of": "2026-10-02",
     "paycheck": {
@@ -180,6 +180,7 @@
         "still_needed": "435.00",
         "projected_date": "2026-11-13",
         "status": "deadline_passed",
+        "rate": "165.00",
         "suggested_deadline": "2026-11-13",
         "explanation": "Trip's date (Sep 30) has passed. At $165 a paycheck it would be reached by Nov 13; consider that as its new date."
       },
@@ -191,6 +192,7 @@
         "still_needed": "150.00",
         "projected_date": null,
         "status": "deadline_passed",
+        "rate": "0.00",
         "suggested_deadline": null,
         "explanation": "Concert's date (Oct 2) is too soon for this paycheck to help. Pick a new date to put it back on a schedule."
       }

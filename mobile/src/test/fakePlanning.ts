@@ -282,6 +282,7 @@ export function createFakePlanning({ json, error, items }: Deps) {
         target_id: null,
         requested_cents: line.funded_cents,
         shortfall_cents: 0,
+        is_shortfall: false,
         reason: 'bill_due',
         total_cents: line.funded_cents,
         set_aside_cents: 0,

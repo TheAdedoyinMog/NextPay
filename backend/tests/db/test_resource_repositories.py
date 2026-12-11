@@ -23,6 +23,9 @@ from nextpay_engine import GoalKind
 NOW = datetime(2026, 10, 7, 12, 0, tzinfo=UTC)
 
 
+FUND_DATE = date(2027, 4, 7)  # an emergency fund's target date (ADR 0022)
+
+
 def two_users(session: Session) -> tuple[User, User]:
     users = UserRepository(session)
     return users.add(User(email="ada@example.com")), users.add(User(email="bob@example.com"))
@@ -49,7 +52,14 @@ def make_paycheck(source: IncomeSource, pay_date: date) -> Paycheck:
 
 def make_goal(user: User, name: str = "Camera", kind: GoalKind = GoalKind.PURCHASE) -> Goal:
     return Goal(
-        user_id=user.id, name=name, kind=kind, target_cents=200_000, current_cents=0, priority=2
+        user_id=user.id,
+        name=name,
+        kind=kind,
+        target_cents=200_000,
+        current_cents=0,
+        priority=2,
+        # An emergency fund always has a target date (ADR 0022).
+        deadline=FUND_DATE if kind is GoalKind.EMERGENCY else None,
     )
 
 
@@ -186,7 +196,7 @@ def test_save_raises_when_a_goal_becomes_a_second_emergency_goal(db_session: Ses
     camera = goals.add(make_goal(ada))
     goals.save()  # nothing pending: no error
 
-    camera.kind = GoalKind.EMERGENCY
+    camera.kind, camera.deadline = GoalKind.EMERGENCY, FUND_DATE
     with pytest.raises(EmergencyGoalExistsError):
         goals.save()
 

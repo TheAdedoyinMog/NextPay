@@ -8,12 +8,14 @@ the goal keep its name and lose only the link.
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Protocol
 
+import nextpay_engine as engine
+from app.core.clock import Clock, local_date
 from app.core.errors import NotFoundError
-from app.models import Goal
+from app.models import Goal, User
 from app.services.engine_mapping import to_engine_goal, validated
 from app.services.protocols import OwnedStore, Transaction, UserLock
 from app.services.reserves import ReserveStore, cap_reserve
@@ -49,15 +51,24 @@ class GoalService:
         goals: GoalStore,
         reserves: ReserveStore,
         transaction: Transaction,
+        clock: Clock,
     ) -> None:
         self._users = users
         self._goals = goals
         self._reserves = reserves
         self._transaction = transaction
+        self._clock = clock
 
-    def create(self, user_id: uuid.UUID, data: GoalInput) -> Goal:
-        """Raises ``InvalidInputError`` or ``EmergencyGoalExistsError``."""
-        goal = validated(_fill(Goal(id=uuid.uuid4(), user_id=user_id), data), to_engine_goal)
+    def create(self, user: User, data: GoalInput) -> Goal:
+        """Raises ``InvalidInputError`` or ``EmergencyGoalExistsError``.
+
+        An emergency goal without a target date gets the engine's default: 6 months
+        from today in the user's time zone (ADR 0022).
+        """
+        if data.kind is GoalKind.EMERGENCY and data.deadline is None:
+            today = local_date(self._clock(), user.timezone)
+            data = replace(data, deadline=engine.emergency_fund_default_target(today))
+        goal = validated(_fill(Goal(id=uuid.uuid4(), user_id=user.id), data), to_engine_goal)
         self._goals.add(goal)
         self._transaction.commit()
         return goal

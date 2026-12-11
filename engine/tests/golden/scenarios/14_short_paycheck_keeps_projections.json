@@ -1,0 +1,225 @@
+{
+  "description": "The worked example plus a $3,000 trip with no deadline (priority 3), and the Oct 2 paycheck came in at $900. Rent, groceries, the car loan and the camera are all still fully funded ($741.67), so the camera stays on track. The trip's 20% share of the $158.33 left is $31.67. Later paychecks are assumed to be the expected $1,500, where the trip's share would be $151.67, so it is projected for Jul 9 2027 (this paycheck plus 20 more). Engine 0.3.0 would have projected it at $31.67 a paycheck, in 2030. Safe to Spend $126.66.",
+  "expected_from_engine": "0.4.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02",
+      "actual_amount": "900.00"
+    },
+    "state": {
+      "available_balance": "0.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "800.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-20",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "debts": [
+        {
+          "id": "car",
+          "name": "Car loan",
+          "balance": "9000.00",
+          "apr_bps": 699,
+          "minimum_payment": "150.00",
+          "due_day": 20
+        }
+      ],
+      "goals": [
+        {
+          "id": "camera",
+          "name": "Camera",
+          "kind": "purchase",
+          "target": "2000.00",
+          "current": "0.00",
+          "priority": 2,
+          "deadline": "2027-11-20"
+        },
+        {
+          "id": "trip",
+          "name": "Trip",
+          "kind": "savings",
+          "target": "3000.00",
+          "current": "0.00",
+          "priority": 3,
+          "deadline": null
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "126.66",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $126.66: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "400.00",
+        "funded": "400.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "800.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $400 toward Rent because the $800 bill is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "200.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $200 for Groceries to cover this pay period."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "car",
+        "requested": "75.00",
+        "funded": "75.00",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Car loan",
+          "total": "150.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $75 toward Car loan because the $150 minimum payment is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "goal",
+        "target_id": "camera",
+        "requested": "66.67",
+        "funded": "66.67",
+        "basis": {
+          "reason": "goal_deadline",
+          "name": "Camera",
+          "total": "2000.00",
+          "set_aside": "0.00",
+          "due": "2027-11-20",
+          "paychecks": 30,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $66.67 toward Camera because its $2,000 is needed by Nov 20, 2027, split across the 30 paychecks before then."
+      },
+      {
+        "tier": "goal",
+        "target_id": "trip",
+        "requested": "31.67",
+        "funded": "31.67",
+        "basis": {
+          "reason": "goal_no_deadline",
+          "name": "Trip",
+          "total": "3000.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": 2000,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $31.67 toward Trip as its share of the 20% of leftover money that goes to goals without a deadline."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "camera",
+        "name": "Camera",
+        "deadline": "2027-11-20",
+        "contribution": "66.67",
+        "still_needed": "1933.33",
+        "projected_date": "2027-11-12",
+        "status": "on_track",
+        "rate": "66.67",
+        "suggested_deadline": null,
+        "explanation": "At $66.67 a paycheck, Camera will be reached by Nov 12, 2027, ahead of its deadline of Nov 20, 2027."
+      },
+      {
+        "goal_id": "trip",
+        "name": "Trip",
+        "deadline": null,
+        "contribution": "31.67",
+        "still_needed": "2968.33",
+        "projected_date": "2027-07-09",
+        "status": "no_deadline",
+        "rate": "151.67",
+        "suggested_deadline": null,
+        "explanation": "This paycheck put $31.67 toward Trip. At $151.67 a paycheck after this, it will be reached by Jul 9, 2027."
+      }
+    ]
+  }
+}

@@ -14,6 +14,8 @@ from nextpay_engine.domain import (
     Paycheck,
     Reserve,
     ReserveKind,
+    emergency_fund_default_target,
+    emergency_fund_effective_target,
     paycheck_timeline,
 )
 from nextpay_engine.money import Money
@@ -313,3 +315,50 @@ def test_debt_next_due_after(day: date, expected: date) -> None:
 def test_debt_next_due_after_rejects_datetime() -> None:
     with pytest.raises(TypeError):
         CAR.next_due_after(datetime(2026, 1, 1))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("created", "target"),
+    [
+        (date(2026, 12, 10), date(2027, 6, 10)),
+        (date(2026, 8, 31), date(2027, 2, 28)),  # a shorter month: its last day
+        (date(2027, 8, 31), date(2028, 2, 29)),  # a leap year
+        (date(2026, 7, 15), date(2027, 1, 15)),  # into the next year
+    ],
+)
+def test_an_emergency_funds_default_target_is_six_months_later(created: date, target: date) -> None:
+    assert emergency_fund_default_target(created) == target
+
+
+def test_an_emergency_goal_needs_a_target_date() -> None:
+    # It is paced to that date (ADR 0022); other goals may have none.
+    with pytest.raises(ValueError, match="an emergency goal needs a target date"):
+        Goal("ef", "Emergency", GoalKind.EMERGENCY, Money.parse("1000"), Money.zero(), 1)
+    Goal("trip", "Trip", GoalKind.SAVINGS, Money.parse("1000"), Money.zero(), 1)
+
+
+PAYDAY = date(2026, 10, 2)
+
+
+@pytest.mark.parametrize(
+    ("target", "effective"),
+    [
+        (date(2027, 4, 2), date(2027, 4, 2)),  # still ahead: unchanged
+        (date(2026, 9, 1), date(2027, 3, 1)),  # passed: + 6 months
+        (date(2026, 3, 15), date(2027, 3, 15)),  # + 6 months has passed too: + 12
+        (PAYDAY, date(2027, 4, 2)),  # on the payday: too soon to help, so + 6
+        (date(2025, 8, 31), date(2027, 2, 28)),  # + 18; Feb has no 31st
+        (date(2026, 3, 31), date(2027, 3, 31)),  # + 12 is the 31st again: no drift
+    ],
+)
+def test_a_passed_emergency_target_moves_forward_in_fixed_six_month_steps(
+    target: date, effective: date
+) -> None:
+    assert emergency_fund_effective_target(target, PAYDAY, PAYDAY) == effective
+
+
+def test_planning_late_counts_today_too() -> None:
+    # Planned on Oct 10 for the Oct 2 paycheck: Oct 5 has passed by then.
+    assert emergency_fund_effective_target(date(2026, 10, 5), PAYDAY, date(2026, 10, 10)) == (
+        date(2027, 4, 5)
+    )

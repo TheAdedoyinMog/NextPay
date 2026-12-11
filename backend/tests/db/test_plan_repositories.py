@@ -148,6 +148,7 @@ class Setup:
             contribution_cents=6_667,
             still_needed_cents=193_333,
             status=GoalStatus.NO_DEADLINE,
+            rate_cents=6_667,
         )
         return [goal_line, bill_line], [projection]
 

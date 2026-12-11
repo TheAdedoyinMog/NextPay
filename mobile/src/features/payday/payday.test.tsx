@@ -76,7 +76,15 @@ beforeEach(async () => {
         due_date: '2026-12-01',
         explanation: RENT_EXPLANATION,
       },
-      { tier: 'essential', name: 'Groceries', target_id: groceries.id, funded_cents: 20000 },
+      {
+        tier: 'essential',
+        name: 'Groceries',
+        target_id: groceries.id,
+        requested_cents: 25000,
+        funded_cents: 20000,
+        shortfall_cents: 5000,
+        is_shortfall: true,
+      },
       {
         tier: 'debt_minimum',
         name: 'Car loan',
@@ -90,7 +98,9 @@ beforeEach(async () => {
         target_id: fund.id,
         requested_cents: 10000,
         funded_cents: 5000,
+        // Got less than its plan, but savings getting less is not a shortfall (ADR 0023).
         shortfall_cents: 5000,
+        is_shortfall: false,
       },
     ],
   };
@@ -199,7 +209,8 @@ describe('recording the paycheck and planning it', () => {
       screen.getByText('Safe to Spend is $758.33: what’s left after everything above.'),
     ).toBeTruthy();
     expect(screen.getByText(RENT_EXPLANATION)).toBeTruthy();
-    expect(screen.getByText('Short by $50.00')).toBeTruthy();
+    // Groceries are short; the emergency fund got less too, but shows no red label.
+    expect(screen.getAllByText('Short by $50.00')).toHaveLength(1);
     for (const title of ['Bills', 'Essentials', 'Debt payments', 'Emergency fund']) {
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     }

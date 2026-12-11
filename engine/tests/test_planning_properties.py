@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import date, timedelta
+from random import Random
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -22,7 +23,7 @@ from nextpay_engine.domain import (
 from nextpay_engine.explanations import explain_allocation, explain_plan, explain_projection
 from nextpay_engine.money import Money
 from nextpay_engine.pay_schedules import Biweekly, Monthly, PaySchedule, SemiMonthly, Weekly
-from nextpay_engine.planning import GoalStatus, PlanResult, Reason, Tier, plan_paycheck
+from nextpay_engine.planning import GoalStatus, PlanResult, Reason, Tier, goal_order, plan_paycheck
 from nextpay_engine.recurrence import BillRecurrence, EveryNMonths, OneTime
 from nextpay_engine.state import FinancialState
 
@@ -75,7 +76,15 @@ def states(draw: st.DrawFn, single_source: bool = False) -> FinancialState:
     goals: tuple[Goal, ...] = ()
     if draw(st.booleans()):
         goals = (
-            Goal("ef", "Emergency", GoalKind.EMERGENCY, draw(positive), draw(non_negative), 1),
+            Goal(
+                "ef",
+                "Emergency",
+                GoalKind.EMERGENCY,
+                draw(positive),
+                draw(non_negative),
+                draw(st.integers(min_value=1, max_value=3)),
+                draw(near_dates),  # its target date is required (ADR 0022)
+            ),
         )
     goals += tuple(
         Goal(
@@ -240,14 +249,15 @@ def test_every_goal_gets_one_consistent_projection(
     case: tuple[FinancialState, PlanResult],
 ) -> None:
     state, result = case
-    assert [p.goal_id for p in result.goal_projections] == [g.id for g in state.goals]
+    goals = sorted(state.goals, key=goal_order)  # never the input order (ADR 0021)
+    assert [p.goal_id for p in result.goal_projections] == [g.id for g in goals]
     pay_date = result.paycheck.pay_date
-    for goal, projection in zip(state.goals, result.goal_projections, strict=True):
+    for goal, projection in zip(goals, result.goal_projections, strict=True):
         need = max(goal.target - goal.current, Money.zero())
         assert projection.still_needed == need - projection.contribution
         if projection.projected_date is not None:
             assert pay_date <= projection.projected_date <= pay_date + timedelta(days=3653)
-            assert projection.contribution.is_positive()
+            assert projection.contribution.is_positive() or projection.rate.is_positive()
         if projection.status is GoalStatus.ON_TRACK:
             assert goal.deadline is not None
             assert projection.projected_date is not None
@@ -258,6 +268,12 @@ def test_every_goal_gets_one_consistent_projection(
 def test_fully_funded_goal_with_a_deadline_is_on_track(
     case: tuple[FinancialState, PlanResult],
 ) -> None:
+    """Funded on schedule now, and an expected-amount paycheck keeps that pace.
+
+    A paycheck larger than expected can fund a goal fully while expected pay cannot;
+    later paychecks are assumed to be the expected amount (ADR 0023), so such a goal
+    may rightly be behind.
+    """
     _, result = case
     funded_on_schedule = {
         a.target_id
@@ -265,7 +281,7 @@ def test_fully_funded_goal_with_a_deadline_is_on_track(
         if a.reason is Reason.GOAL_DEADLINE and not a.is_underfunded
     }
     for projection in result.goal_projections:
-        if projection.goal_id in funded_on_schedule:
+        if projection.goal_id in funded_on_schedule and projection.rate >= projection.contribution:
             assert projection.status in (GoalStatus.ON_TRACK, GoalStatus.COMPLETE)
 
 
@@ -392,3 +408,73 @@ def test_payments_due_on_or_before_the_payday_never_change_a_plan(
     extra = tuple(data.draw(st.lists(past_payment(), min_size=1, max_size=5)))
     paid = replace(state, payments=state.payments + extra)
     assert plan_paycheck(paid, result.paycheck, result.as_of) == result
+
+
+@given(plans(), st.randoms(use_true_random=False))
+def test_the_order_of_the_inputs_never_changes_the_plan(
+    case: tuple[FinancialState, PlanResult], random: Random
+) -> None:
+    """Shuffling every input list gives an identical plan and explanations (ADR 0021)."""
+    state, result = case
+
+    def shuffled[T](items: tuple[T, ...]) -> tuple[T, ...]:
+        return tuple(random.sample(items, len(items)))
+
+    reordered = replace(
+        state,
+        income_sources=shuffled(state.income_sources),
+        bills=shuffled(state.bills),
+        essentials=shuffled(state.essentials),
+        debts=shuffled(state.debts),
+        goals=shuffled(state.goals),
+        reserves=shuffled(state.reserves),
+        payments=shuffled(state.payments),
+    )
+    again = plan_paycheck(reordered, result.paycheck, result.as_of)
+    assert again == result
+    assert explain_plan(again) == explain_plan(result)
+    assert [explain_allocation(a, again) for a in again.allocations] == [
+        explain_allocation(a, result) for a in result.allocations
+    ]
+    assert [explain_projection(p, again) for p in again.goal_projections] == [
+        explain_projection(p, result) for p in result.goal_projections
+    ]
+
+
+@given(plans())
+def test_projections_assume_the_expected_amount_after_this_paycheck(
+    case: tuple[FinancialState, PlanResult],
+) -> None:
+    """Each goal's rate is what this paycheck would put in at its expected amount, and
+    funding never depends on it (ADR 0023)."""
+    state, result = case
+    expected = plan_paycheck(state, replace(result.paycheck, actual_amount=None), result.as_of)
+    contributions = {p.goal_id: p.contribution for p in expected.goal_projections}
+    for projection in result.goal_projections:
+        assert projection.rate == contributions[projection.goal_id]
+        if result.paycheck.amount == result.paycheck.expected_amount:
+            assert projection.rate == projection.contribution
+
+
+@given(plans())
+def test_only_bills_essentials_and_debt_minimums_are_ever_short(
+    case: tuple[FinancialState, PlanResult],
+) -> None:
+    _, result = case
+    for allocation in result.allocations:
+        protected = allocation.tier in (Tier.BILL, Tier.ESSENTIAL, Tier.DEBT_MINIMUM)
+        assert allocation.is_shortfall == (allocation.is_underfunded and protected)
+
+
+@given(plans())
+def test_the_emergency_fund_asks_for_a_paced_share_never_more_than_it_needs(
+    case: tuple[FinancialState, PlanResult],
+) -> None:
+    state, result = case
+    fund = state.emergency_goal
+    for line in result.allocations:
+        if line.tier is Tier.EMERGENCY_FUND:
+            assert fund is not None and line.basis.paychecks is not None
+            need = fund.target - fund.current
+            assert line.requested == need.prorate(1, line.basis.paychecks)
+            assert line.requested <= need

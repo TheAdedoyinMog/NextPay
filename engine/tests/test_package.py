@@ -7,7 +7,7 @@ PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 
 def test_engine_exposes_version() -> None:
-    assert nextpay_engine.ENGINE_VERSION == "0.3.0"
+    assert nextpay_engine.ENGINE_VERSION == "0.4.0"
 
 
 def test_package_version_matches_engine_version() -> None:

@@ -61,7 +61,20 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCENARIO_DIR = Path(__file__).parent / "golden" / "scenarios"
 SCENARIO_GIT_DIR = "engine/tests/golden/scenarios"
 ENGINE_INIT_GIT_PATH = "engine/src/nextpay_engine/__init__.py"
-SCENARIOS = sorted(SCENARIO_DIR.glob("*.json"))
+ALL_SCENARIOS = sorted(SCENARIO_DIR.glob("*.json"))
+README = Path(__file__).parent / "golden" / "README.md"
+
+# Scenarios the engine now refuses, kept unedited with the reason (golden/README.md).
+# Each is still checked: its inputs must be refused, with this message.
+RETIRED: dict[str, str] = {
+    # ADR 0022: an emergency fund is paced to its target date, which is now required.
+    # Coverage moved to 12_two_jobs_with_a_dated_emergency_fund.
+    "02_two_jobs_different_schedules": "an emergency goal needs a target date",
+}
+SCENARIOS = [path for path in ALL_SCENARIOS if path.stem not in RETIRED]
+
+# A scenario that is another one with its inputs in a different order: same plan.
+SHUFFLED_FROM: dict[str, str] = {"15_shuffled_inputs": "10_hundred_dollars_three_ways"}
 UPDATE_COMMAND = "uv run pytest engine/tests/test_golden_scenarios.py --update-golden"
 # The commit to compare against. Unset: HEAD, so uncommitted changes are checked.
 # CI sets it, and then a missing git or an unknown commit fails instead of skipping.
@@ -101,6 +114,23 @@ def test_expected_outputs_change_only_with_an_engine_version_bump() -> None:
 
 def test_there_are_scenarios() -> None:
     assert len(SCENARIOS) >= 10
+
+
+@pytest.mark.parametrize("name", list(RETIRED), ids=list(RETIRED))
+def test_a_retired_scenario_is_refused_for_its_reason(name: str) -> None:
+    scenario = load_scenario(SCENARIO_DIR / f"{name}.json")
+    with pytest.raises(ValueError, match=RETIRED[name]):
+        run(scenario["input"])
+    assert f"`{name}`" in README.read_text(encoding="utf-8"), "list it as retired in the README"
+
+
+@pytest.mark.parametrize("name", list(SHUFFLED_FROM), ids=list(SHUFFLED_FROM))
+def test_a_shuffled_scenario_plans_exactly_like_its_original(name: str) -> None:
+    """Every list in its inputs is reordered; the expected output is identical (ADR 0021)."""
+    shuffled = load_scenario(SCENARIO_DIR / f"{name}.json")
+    original = load_scenario(SCENARIO_DIR / f"{SHUFFLED_FROM[name]}.json")
+    assert shuffled["input"] != original["input"]
+    assert shuffled["expected"] == original["expected"]
 
 
 def test_a_misspelt_input_key_is_an_error_not_a_default() -> None:
