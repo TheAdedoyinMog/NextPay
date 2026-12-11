@@ -1,0 +1,109 @@
+{
+  "description": "Planning the Oct 16 2026 paycheck, the day $800 rent is due. The Oct 2 plan reserved the $800; it was paid this morning (the payment named Oct 16 and drew the reserve to $0). This plan looks only at due dates after the payday, so it targets Nov 16, split across Oct 16, Oct 30 and Nov 13: $266.66 now. The Oct 16 payment is on or before the payday, so the planner ignores it.",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2026-10-16",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-16"
+    },
+    "state": {
+      "available_balance": "650.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "800.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-16",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "payments": [
+        {
+          "kind": "bill",
+          "target_id": "rent",
+          "due": "2026-10-16",
+          "paid_on": "2026-10-16",
+          "amount": "800.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "1683.34",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-30",
+    "summary": "Safe to Spend is $1,683.34: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "266.66",
+        "funded": "266.66",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "800.00",
+          "set_aside": "0.00",
+          "due": "2026-11-16",
+          "paychecks": 3,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $266.66 toward Rent because the $800 bill is due Nov 16 and is split across the 3 paychecks before then."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "200.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $200 for Groceries to cover this pay period."
+      }
+    ],
+    "goal_projections": []
+  }
+}

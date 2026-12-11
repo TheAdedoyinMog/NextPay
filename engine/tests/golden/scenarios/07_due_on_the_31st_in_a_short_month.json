@@ -1,0 +1,115 @@
+{
+  "description": "Rent of $1,000 first due Jan 31 2026, and a card whose minimum is due on day 31. In February 2027 both fall due Feb 28. Planning Fri Feb 19 2027, the last paycheck before Feb 28, with half of each already reserved by the Feb 5 plan: rent needs its last $500 and the card its last $30. Both lines name Feb 28.",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2027-02-19",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2027-02-19"
+    },
+    "state": {
+      "available_balance": "530.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "1000.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-31",
+            "months": 1
+          }
+        }
+      ],
+      "debts": [
+        {
+          "id": "card",
+          "name": "Credit card",
+          "balance": "800.00",
+          "apr_bps": 2499,
+          "minimum_payment": "60.00",
+          "due_day": 31
+        }
+      ],
+      "reserves": [
+        {
+          "kind": "bill",
+          "target_id": "rent",
+          "amount": "500.00"
+        },
+        {
+          "kind": "debt",
+          "target_id": "card",
+          "amount": "30.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "970.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2027-03-05",
+    "summary": "Safe to Spend is $970: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "500.00",
+        "funded": "500.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "1000.00",
+          "set_aside": "500.00",
+          "due": "2027-02-28",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $500 toward Rent because the $1,000 bill is due Feb 28; with $500 already set aside, the rest is due before your next paycheck."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "card",
+        "requested": "30.00",
+        "funded": "30.00",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Credit card",
+          "total": "60.00",
+          "set_aside": "30.00",
+          "due": "2027-02-28",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $30 toward Credit card because the $60 minimum payment is due Feb 28; with $30 already set aside, the rest is due before your next paycheck."
+      }
+    ],
+    "goal_projections": []
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "description": "$1,500 paycheck on Oct 2 2026 plus $50 on hand, against $1,690 of bills all due before the next paycheck (Oct 16): rent $1,200 (priority 1), a one-time $400 car insurance bill (priority 2), phone $90 (priority 3). Bills are funded by priority: rent in full, insurance $350 of $400, nothing for the phone, nothing for groceries. Safe to Spend $0, two bills named as not fully covered.",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02"
+    },
+    "state": {
+      "available_balance": "50.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "1200.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-09",
+            "months": 1
+          }
+        },
+        {
+          "id": "insurance",
+          "name": "Car insurance",
+          "amount": "400.00",
+          "priority": 2,
+          "recurrence": {
+            "type": "one_time",
+            "due": "2026-10-10"
+          }
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "amount": "90.00",
+          "priority": 3,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-12",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "0.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $0: this paycheck can't cover everything, and 3 items are short. Bills not fully covered: Car insurance, Phone.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "1200.00",
+        "funded": "1200.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "1200.00",
+          "set_aside": "0.00",
+          "due": "2026-10-09",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $1,200 toward Rent because the $1,200 bill is due Oct 9, before your next paycheck."
+      },
+      {
+        "tier": "bill",
+        "target_id": "insurance",
+        "requested": "400.00",
+        "funded": "350.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Car insurance",
+          "total": "400.00",
+          "set_aside": "0.00",
+          "due": "2026-10-10",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "Car insurance needs $400 from this paycheck because the $400 bill is due Oct 10, before your next paycheck. Only $350 could be covered, so you're $50 short."
+      },
+      {
+        "tier": "bill",
+        "target_id": "phone",
+        "requested": "90.00",
+        "funded": "0.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Phone",
+          "total": "90.00",
+          "set_aside": "0.00",
+          "due": "2026-10-12",
+          "paychecks": 1,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "Phone needs $90 from this paycheck because the $90 bill is due Oct 12, before your next paycheck. Nothing could be covered, so you're $90 short."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "0.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "Groceries needs $200 from this paycheck to cover this pay period. Nothing could be covered, so you're $200 short."
+      }
+    ],
+    "goal_projections": []
+  }
+}

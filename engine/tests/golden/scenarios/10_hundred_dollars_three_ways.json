@@ -1,0 +1,202 @@
+{
+  "description": "$100 split three ways, twice. A $100 utilities bill due Nov 1 2026 (a Sunday) splits across Oct 2, Oct 16 and Oct 30: $33.33 now, the odd cent saved for the last paycheck. Then the 20% leftover share is exactly $100 ($533.33 paycheck - $33.33 = $500), shared by three equal-priority goals without a deadline: $33.33, $33.33, and $33.34 to the last by id (trip).",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02"
+    },
+    "state": {
+      "available_balance": "0.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "533.33"
+        }
+      ],
+      "bills": [
+        {
+          "id": "utilities",
+          "name": "Utilities",
+          "amount": "100.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-01",
+            "months": 1
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "bike",
+          "name": "Bike",
+          "kind": "purchase",
+          "target": "500.00",
+          "current": "0.00",
+          "priority": 1,
+          "deadline": null
+        },
+        {
+          "id": "laptop",
+          "name": "Laptop",
+          "kind": "purchase",
+          "target": "500.00",
+          "current": "0.00",
+          "priority": 1,
+          "deadline": null
+        },
+        {
+          "id": "trip",
+          "name": "Trip",
+          "kind": "savings",
+          "target": "500.00",
+          "current": "0.00",
+          "priority": 1,
+          "deadline": null
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "400.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $400: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "utilities",
+        "requested": "33.33",
+        "funded": "33.33",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Utilities",
+          "total": "100.00",
+          "set_aside": "0.00",
+          "due": "2026-11-01",
+          "paychecks": 3,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $33.33 toward Utilities because the $100 bill is due Nov 1 and is split across the 3 paychecks before then."
+      },
+      {
+        "tier": "goal",
+        "target_id": "bike",
+        "requested": "33.33",
+        "funded": "33.33",
+        "basis": {
+          "reason": "goal_no_deadline",
+          "name": "Bike",
+          "total": "500.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": 2000,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $33.33 toward Bike as its share of the 20% of leftover money that goes to goals without a deadline."
+      },
+      {
+        "tier": "goal",
+        "target_id": "laptop",
+        "requested": "33.33",
+        "funded": "33.33",
+        "basis": {
+          "reason": "goal_no_deadline",
+          "name": "Laptop",
+          "total": "500.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": 2000,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $33.33 toward Laptop as its share of the 20% of leftover money that goes to goals without a deadline."
+      },
+      {
+        "tier": "goal",
+        "target_id": "trip",
+        "requested": "33.34",
+        "funded": "33.34",
+        "basis": {
+          "reason": "goal_no_deadline",
+          "name": "Trip",
+          "total": "500.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": 2000,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $33.34 toward Trip as its share of the 20% of leftover money that goes to goals without a deadline."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "bike",
+        "name": "Bike",
+        "deadline": null,
+        "contribution": "33.33",
+        "still_needed": "466.67",
+        "projected_date": "2027-04-30",
+        "status": "no_deadline",
+        "suggested_deadline": null,
+        "explanation": "At $33.33 a paycheck, Bike will be reached by Apr 30, 2027."
+      },
+      {
+        "goal_id": "laptop",
+        "name": "Laptop",
+        "deadline": null,
+        "contribution": "33.33",
+        "still_needed": "466.67",
+        "projected_date": "2027-04-30",
+        "status": "no_deadline",
+        "suggested_deadline": null,
+        "explanation": "At $33.33 a paycheck, Laptop will be reached by Apr 30, 2027."
+      },
+      {
+        "goal_id": "trip",
+        "name": "Trip",
+        "deadline": null,
+        "contribution": "33.34",
+        "still_needed": "466.66",
+        "projected_date": "2027-04-16",
+        "status": "no_deadline",
+        "suggested_deadline": null,
+        "explanation": "At $33.34 a paycheck, Trip will be reached by Apr 16, 2027."
+      }
+    ]
+  }
+}

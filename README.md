@@ -103,6 +103,14 @@ Setup, daily commands, reaching the API from a phone, and building for iOS are i
 [mobile/README.md](mobile/README.md). Decisions: ADR 0012. After any change to the API, run
 `npm run api:generate` in `mobile/` and commit the result; CI fails otherwise.
 
+### Golden scenarios
+
+`engine/tests/golden/scenarios/` pins the exact plan for realistic paychecks. Any difference
+fails the tests. Expected outputs are written only by
+`uv run pytest engine/tests/test_golden_scenarios.py --update-golden`, and an existing one may
+change only with an `ENGINE_VERSION` bump and an ADR; the test checks this against git.
+How to add one: [engine/tests/golden/README.md](engine/tests/golden/README.md).
+
 ## Ground rules
 
 1. All financial math lives in `engine/`. Never in the backend routes, never in the app.

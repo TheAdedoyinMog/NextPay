@@ -1,0 +1,199 @@
+{
+  "description": "Rent, groceries and the car loan from the worked example, plus two goals whose dates no longer help: a $1,000 trip (saved $400) whose Sep 30 2026 deadline has passed, and a $150 concert due Oct 2 2026, the payday itself. Both are funded from the 20% leftover share like goals without a deadline: $825 is left, so the share is $165, and the trip (priority 1) takes it all. The concert (priority 2) gets nothing and is asked for a new date.",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2026-10-02",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-10-02"
+    },
+    "state": {
+      "available_balance": "0.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-10-02"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "amount": "800.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-20",
+            "months": 1
+          }
+        }
+      ],
+      "essentials": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "amount_per_period": "200.00"
+        }
+      ],
+      "debts": [
+        {
+          "id": "car",
+          "name": "Car loan",
+          "balance": "9000.00",
+          "apr_bps": 699,
+          "minimum_payment": "150.00",
+          "due_day": 20
+        }
+      ],
+      "goals": [
+        {
+          "id": "trip",
+          "name": "Trip",
+          "kind": "savings",
+          "target": "1000.00",
+          "current": "400.00",
+          "priority": 1,
+          "deadline": "2026-09-30"
+        },
+        {
+          "id": "concert",
+          "name": "Concert",
+          "kind": "purchase",
+          "target": "150.00",
+          "current": "0.00",
+          "priority": 2,
+          "deadline": "2026-10-02"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "660.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-10-16",
+    "summary": "Safe to Spend is $660: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "rent",
+        "requested": "400.00",
+        "funded": "400.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Rent",
+          "total": "800.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $400 toward Rent because the $800 bill is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "essential",
+        "target_id": "groceries",
+        "requested": "200.00",
+        "funded": "200.00",
+        "basis": {
+          "reason": "essential",
+          "name": "Groceries",
+          "total": "200.00",
+          "set_aside": "0.00",
+          "due": null,
+          "paychecks": null,
+          "days_covered": 14,
+          "days_in_period": 14,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We set aside $200 for Groceries to cover this pay period."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "car",
+        "requested": "75.00",
+        "funded": "75.00",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Car loan",
+          "total": "150.00",
+          "set_aside": "0.00",
+          "due": "2026-10-20",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $75 toward Car loan because the $150 minimum payment is due Oct 20 and is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "goal",
+        "target_id": "trip",
+        "requested": "165.00",
+        "funded": "165.00",
+        "basis": {
+          "reason": "goal_deadline_passed",
+          "name": "Trip",
+          "total": "1000.00",
+          "set_aside": "400.00",
+          "due": "2026-09-30",
+          "paychecks": null,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": 2000,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We put $165 toward Trip as its share of the 20% of leftover money that goes to goals without a deadline, since its date (Sep 30) has passed."
+      }
+    ],
+    "goal_projections": [
+      {
+        "goal_id": "trip",
+        "name": "Trip",
+        "deadline": "2026-09-30",
+        "contribution": "165.00",
+        "still_needed": "435.00",
+        "projected_date": "2026-11-13",
+        "status": "deadline_passed",
+        "suggested_deadline": "2026-11-13",
+        "explanation": "Trip's date (Sep 30) has passed. At $165 a paycheck it would be reached by Nov 13; consider that as its new date."
+      },
+      {
+        "goal_id": "concert",
+        "name": "Concert",
+        "deadline": "2026-10-02",
+        "contribution": "0.00",
+        "still_needed": "150.00",
+        "projected_date": null,
+        "status": "deadline_passed",
+        "suggested_deadline": null,
+        "explanation": "Concert's date (Oct 2) is too soon for this paycheck to help. Pick a new date to put it back on a schedule."
+      }
+    ]
+  }
+}

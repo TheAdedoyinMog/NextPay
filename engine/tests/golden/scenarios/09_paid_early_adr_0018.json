@@ -1,0 +1,160 @@
+{
+  "description": "ADR 0018's worked examples on biweekly Fridays from Nov 6 2026, planning Nov 20 on Sun Nov 22. Car loan (A): the $150 Nov 25 minimum was paid on Nov 22, so the plan moves to Dec 25 across 3 paychecks: $50. Phone (B): $40 of the $90 due Dec 10 was paid Nov 21, so $50 is left across 2 paychecks: $25. Internet: the $60 bill due Nov 25 was paid in full on Nov 19, so the plan moves to Dec 25: $20.",
+  "expected_from_engine": "0.3.0",
+  "input": {
+    "as_of": "2026-11-22",
+    "paycheck": {
+      "source_id": "job",
+      "pay_date": "2026-11-20"
+    },
+    "state": {
+      "available_balance": "400.00",
+      "income_sources": [
+        {
+          "id": "job",
+          "name": "Job",
+          "schedule": {
+            "type": "biweekly",
+            "anchor": "2026-11-06"
+          },
+          "expected_amount": "1500.00"
+        }
+      ],
+      "bills": [
+        {
+          "id": "phone",
+          "name": "Phone",
+          "amount": "90.00",
+          "priority": 1,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-10",
+            "months": 1
+          }
+        },
+        {
+          "id": "internet",
+          "name": "Internet",
+          "amount": "60.00",
+          "priority": 2,
+          "recurrence": {
+            "type": "every_n_months",
+            "first_due": "2026-01-25",
+            "months": 1
+          }
+        }
+      ],
+      "debts": [
+        {
+          "id": "car",
+          "name": "Car loan",
+          "balance": "2850.00",
+          "apr_bps": 699,
+          "minimum_payment": "150.00",
+          "due_day": 25
+        }
+      ],
+      "payments": [
+        {
+          "kind": "debt",
+          "target_id": "car",
+          "due": "2026-11-25",
+          "paid_on": "2026-11-22",
+          "amount": "150.00"
+        },
+        {
+          "kind": "bill",
+          "target_id": "phone",
+          "due": "2026-12-10",
+          "paid_on": "2026-11-21",
+          "amount": "40.00"
+        },
+        {
+          "kind": "bill",
+          "target_id": "internet",
+          "due": "2026-11-25",
+          "paid_on": "2026-11-19",
+          "amount": "60.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "safe_to_spend": "1805.00",
+    "reserve_deficit": "0.00",
+    "next_pay_date": "2026-12-04",
+    "summary": "Safe to Spend is $1,805: what's left after everything above.",
+    "allocations": [
+      {
+        "tier": "bill",
+        "target_id": "phone",
+        "requested": "25.00",
+        "funded": "25.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Phone",
+          "total": "90.00",
+          "set_aside": "0.00",
+          "due": "2026-12-10",
+          "paychecks": 2,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "40.00",
+          "paid_on": "2026-11-21",
+          "paid_ahead": 0,
+          "paid_through": null,
+          "paid_ahead_on": null
+        },
+        "explanation": "We reserved $25 toward Phone because the $90 bill is due Dec 10; with $40 already paid on Nov 21, the rest is split across the 2 paychecks before then."
+      },
+      {
+        "tier": "bill",
+        "target_id": "internet",
+        "requested": "20.00",
+        "funded": "20.00",
+        "basis": {
+          "reason": "bill_due",
+          "name": "Internet",
+          "total": "60.00",
+          "set_aside": "0.00",
+          "due": "2026-12-25",
+          "paychecks": 3,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 1,
+          "paid_through": "2026-11-25",
+          "paid_ahead_on": "2026-11-19"
+        },
+        "explanation": "We reserved $20 toward Internet because the $60 bill is due Dec 25 and is split across the 3 paychecks before then. The Nov 25 bill was already paid on Nov 19."
+      },
+      {
+        "tier": "debt_minimum",
+        "target_id": "car",
+        "requested": "50.00",
+        "funded": "50.00",
+        "basis": {
+          "reason": "debt_minimum",
+          "name": "Car loan",
+          "total": "150.00",
+          "set_aside": "0.00",
+          "due": "2026-12-25",
+          "paychecks": 3,
+          "days_covered": null,
+          "days_in_period": null,
+          "share_bps": null,
+          "paid": "0.00",
+          "paid_on": null,
+          "paid_ahead": 1,
+          "paid_through": "2026-11-25",
+          "paid_ahead_on": "2026-11-22"
+        },
+        "explanation": "We reserved $50 toward Car loan because the $150 minimum payment is due Dec 25 and is split across the 3 paychecks before then. The Nov 25 minimum payment was already paid on Nov 22."
+      }
+    ],
+    "goal_projections": []
+  }
+}
