@@ -366,3 +366,29 @@ def test_paying_and_then_undoing_gives_the_same_plan_as_never_paying(
         payments=state.payments,
     )
     assert plan_paycheck(undone, result.paycheck, result.as_of) == result
+
+
+@given(plans(), st.data())
+def test_payments_due_on_or_before_the_payday_never_change_a_plan(
+    case: tuple[FinancialState, PlanResult], data: st.DataObject
+) -> None:
+    """The planner reads only occurrences after the payday, so the backend may leave
+    earlier payments out of the input hash and the stored snapshot (ADR 0018, ADR 0020)."""
+    state, result = case
+    payable: list[Bill | Debt] = [*state.bills, *state.debts]
+    if not payable:
+        return
+    pay_date = result.paycheck.pay_date
+    earlier = st.dates(max_value=pay_date, min_value=pay_date - timedelta(days=400))
+
+    @st.composite
+    def past_payment(draw: st.DrawFn) -> Payment:
+        target = draw(st.sampled_from(payable))
+        due_dates = target.due_dates_between(pay_date - timedelta(days=400), pay_date)
+        due = draw(st.sampled_from(due_dates) if due_dates and draw(st.booleans()) else earlier)
+        kind = PaymentKind.BILL if isinstance(target, Bill) else PaymentKind.DEBT
+        return Payment(kind, target.id, due, draw(near_dates), draw(positive))
+
+    extra = tuple(data.draw(st.lists(past_payment(), min_size=1, max_size=5)))
+    paid = replace(state, payments=state.payments + extra)
+    assert plan_paycheck(paid, result.paycheck, result.as_of) == result

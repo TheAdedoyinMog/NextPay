@@ -1,13 +1,14 @@
 """Storage for paycheck plans and their lines (ADR 0008: immutable snapshots)."""
 
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Allocation, GoalProjection, PaycheckPlan, PlanStatus
+from app.models import Allocation, GoalProjection, Paycheck, PaycheckPlan, PlanStatus
 from app.repositories.owned import UserOwnedRepository
 
 
@@ -76,3 +77,44 @@ class PlanRepository(UserOwnedRepository[PaycheckPlan]):
             .where(GoalProjection.user_id == user_id, GoalProjection.plan_id == plan_id)
             .order_by(GoalProjection.position)
         ).all()
+
+
+@dataclass(frozen=True, slots=True)
+class StoredPlan:
+    plan: PaycheckPlan
+    paycheck: Paycheck
+    allocations: Sequence[Allocation]
+    projections: Sequence[GoalProjection]
+
+
+class PlanArchive:
+    """Every user's plans with their lines, for replay (ADR 0020).
+
+    Read-only and across all users: only the replay command uses it, never a request.
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def every_plan(self) -> Iterator[StoredPlan]:
+        """Oldest first."""
+        plans = self._session.scalars(
+            select(PaycheckPlan).order_by(PaycheckPlan.created_at, PaycheckPlan.id)
+        ).all()
+        for plan in plans:
+            paycheck = self._session.get(Paycheck, plan.paycheck_id)
+            assert paycheck is not None  # a plan cannot outlive its paycheck (RESTRICT)
+            yield StoredPlan(
+                plan,
+                paycheck,
+                self._session.scalars(
+                    select(Allocation)
+                    .where(Allocation.plan_id == plan.id)
+                    .order_by(Allocation.position)
+                ).all(),
+                self._session.scalars(
+                    select(GoalProjection)
+                    .where(GoalProjection.plan_id == plan.id)
+                    .order_by(GoalProjection.position)
+                ).all(),
+            )

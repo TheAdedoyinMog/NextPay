@@ -20,6 +20,7 @@ from app.models import (
     PaycheckPlan,
     PlanStatus,
 )
+from app.services.plan_inputs import snapshot
 from app.services.planning_state import PlanningInputs
 
 # The column that holds an allocation's target, by tier (the table's CHECK agrees).
@@ -92,6 +93,8 @@ def new_plan_rows(
         safe_to_spend_cents=result.safe_to_spend.cents,
         reserve_deficit_cents=result.reserve_deficit.cents,
         balance_as_of=None if inputs.balance is None else inputs.balance.as_of,
+        # Exactly what the engine was given, so the plan can be replayed (ADR 0020).
+        engine_input=snapshot(inputs.state, result.paycheck, result.as_of),
     )
     allocations = [
         _allocation_row(allocation, user_id, plan.id, position)

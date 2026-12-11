@@ -9,8 +9,10 @@ goal is deleted (their foreign keys become NULL).
 import uuid
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import CHAR, CheckConstraint, DateTime, Index, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -76,6 +78,9 @@ class PaycheckPlan(UserOwnedMixin, TimestampsMixin, Base):
     # When the balance above was entered; None if the user had entered none ($0).
     # Sorted after the timestamps because a migration added it to the table's end.
     balance_as_of: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), sort_order=3)
+    # The exact engine inputs the plan was made from, for replay (ADR 0020). NULL on
+    # plans made before snapshots existed; every new plan has one.
+    engine_input: Mapped[dict[str, Any] | None] = mapped_column(JSONB, sort_order=4)
 
 
 class Allocation(UserOwnedMixin, CreatedAtMixin, Base):

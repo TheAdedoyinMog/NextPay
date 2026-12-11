@@ -62,7 +62,8 @@ The API also needs `NEXTPAY_JWT_SECRET` (any 32+ characters locally; `.env.examp
 one). Migrations don't: they read only the database settings. Auth design: ADR 0009.
 
 Database tests use `NEXTPAY_TEST_DATABASE_URL`, a database they drop and recreate,
-and are skipped when it is unset. CI always runs them.
+and are skipped when it is unset. CI always runs them. To run them locally (they read the
+variable from the environment, not `.env`): [backend/README.md](backend/README.md).
 
 ### The API
 
