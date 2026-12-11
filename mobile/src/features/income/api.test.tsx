@@ -52,7 +52,10 @@ it('creates one, then refetches the list and marks planning stale', async () => 
   await act(() => result.current.create.mutateAsync(JOB));
 
   expect(backend.lastBody('POST /income-sources')).toEqual(JOB);
-  expect(result.current.list.data?.map((s) => s.name)).toEqual(['Acme payroll']);
+  // The hook may not have re-rendered when mutateAsync resolves.
+  await waitFor(() =>
+    expect(result.current.list.data?.map((s) => s.name)).toEqual(['Acme payroll']),
+  );
   expect(queryClient.getQueryState([...planningKeys.plans(), 'plan-1'])?.isInvalidated).toBe(true);
 });
 
@@ -69,7 +72,10 @@ it('replaces the whole source on PUT, schedule included', async () => {
   await act(() => result.current.update.mutateAsync({ id: source.id, body }));
 
   expect(backend.lastBody(`PUT /income-sources/${source.id}`)).toEqual(body);
-  expect(result.current.list.data?.[0]?.schedule).toEqual({ type: 'monthly', day_of_month: 31 });
+  // The hook may not have re-rendered when mutateAsync resolves.
+  await waitFor(() =>
+    expect(result.current.list.data?.[0]?.schedule).toEqual({ type: 'monthly', day_of_month: 31 }),
+  );
 });
 
 it('removes one from the list (the backend deletes or archives it)', async () => {
@@ -80,7 +86,8 @@ it('removes one from the list (the backend deletes or archives it)', async () =>
   await act(() => result.current.remove.mutateAsync(source.id));
 
   expect(backend.calls).toContain(`DELETE /income-sources/${source.id}`);
-  expect(result.current.list.data).toEqual([]);
+  // The hook may not have re-rendered when mutateAsync resolves.
+  await waitFor(() => expect(result.current.list.data).toEqual([]));
 });
 
 it('rejects with the 422’s fields, and leaves the list alone', async () => {

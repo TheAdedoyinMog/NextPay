@@ -38,7 +38,8 @@ it('creates a goal and shows it in the list', async () => {
 
   await act(() => result.current.create.mutateAsync(CAMERA));
 
-  expect(result.current.list.data?.map((g) => g.name)).toEqual(['Camera']);
+  // The hook may not have re-rendered when mutateAsync resolves.
+  await waitFor(() => expect(result.current.list.data?.map((g) => g.name)).toEqual(['Camera']));
 });
 
 it('sends a cleared deadline as an explicit null on PUT', async () => {
@@ -78,5 +79,6 @@ it('deletes a goal', async () => {
 
   await act(() => result.current.remove.mutateAsync(goal.id));
 
-  expect(result.current.list.data).toEqual([]);
+  // The hook may not have re-rendered when mutateAsync resolves.
+  await waitFor(() => expect(result.current.list.data).toEqual([]));
 });
