@@ -166,3 +166,11 @@ export function formatInstant(iso: string): string {
   const clock = `${hours % 12 === 0 ? 12 : hours % 12}:${pad(at.getMinutes(), 2)} ${hours < 12 ? 'AM' : 'PM'}`;
   return `${formatCalendarDate(todayLocal(at))}, ${clock}`;
 }
+
+const SHORT_WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/** A row's date block: `{ day: '05', weekday: 'Fri' }` for "2026-12-05". */
+export function dateBlockParts(date: CalendarDate): { day: string; weekday: string } {
+  const parts = partsOf(date);
+  return { day: pad(parts.day, 2), weekday: SHORT_WEEKDAY_NAMES[weekdayOf(parts)] ?? '' };
+}

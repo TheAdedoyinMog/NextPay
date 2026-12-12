@@ -1,15 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import {
-  Button,
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Button, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
+import { LightTextInput } from '@/components/form/LightTextInput';
 
 import type { Credentials } from './api';
 
@@ -47,7 +40,7 @@ export function CredentialsForm(props: Props) {
         {props.notice ? <Text style={styles.notice}>{props.notice}</Text> : null}
 
         <Text style={styles.label}>Email</Text>
-        <TextInput
+        <LightTextInput
           accessibilityLabel="Email"
           style={styles.input}
           value={email}
@@ -61,7 +54,7 @@ export function CredentialsForm(props: Props) {
         />
 
         <Text style={styles.label}>Password</Text>
-        <TextInput
+        <LightTextInput
           accessibilityLabel="Password"
           style={styles.input}
           value={password}

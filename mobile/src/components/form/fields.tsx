@@ -3,9 +3,10 @@
  * whether the app found it (an amount it can't read) or the backend did (a 422).
  */
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { StyleSheet, Text, type TextInputProps, View } from 'react-native';
 
 import { colors, spacing } from '../theme';
+import { LightTextInput } from './LightTextInput';
 
 type ShellProps = {
   label: string;
@@ -45,7 +46,12 @@ export function TextField({ label, error, hint, prefix, ...input }: TextFieldPro
     <FieldShell label={label} error={error} hint={hint}>
       <View style={[styles.box, error ? styles.boxError : null]}>
         {prefix ? <Text style={styles.prefix}>{prefix}</Text> : null}
-        <TextInput accessibilityLabel={label} style={styles.input} autoCorrect={false} {...input} />
+        <LightTextInput
+          accessibilityLabel={label}
+          style={styles.input}
+          autoCorrect={false}
+          {...input}
+        />
       </View>
     </FieldShell>
   );

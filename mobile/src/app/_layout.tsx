@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { createQueryClient } from '@/api/queryClient';
@@ -14,6 +15,12 @@ export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   return (
     <QueryClientProvider client={queryClient}>
+      {/*
+        The app follows the phone's appearance (ADR 0024), but screens not yet on the design
+        system are always light, so the status bar keeps dark text over them. A screen on the
+        design system sets its own.
+      */}
+      <StatusBar style="dark" />
       <SessionProvider>
         <OnboardingProvider>
           <RootNavigator />

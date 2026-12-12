@@ -1,4 +1,5 @@
-/** Development only: which API the app is using, and whether it answers. */
+/** Development only: which API the app is using, whether it answers, and the design system. */
+import { router } from 'expo-router';
 import { Button, StyleSheet, Text, View } from 'react-native';
 
 import { API_BASE_URL } from '@/api/config';
@@ -32,6 +33,7 @@ export function DevStatus() {
         disabled={health.isFetching}
         onPress={() => health.refetch()}
       />
+      <Button title="Design system" onPress={() => router.push('/design-system')} />
     </View>
   );
 }

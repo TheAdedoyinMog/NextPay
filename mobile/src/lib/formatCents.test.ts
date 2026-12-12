@@ -1,4 +1,4 @@
-import { formatCents } from './formatCents';
+import { formatCents, splitCents } from './formatCents';
 
 describe('formatCents', () => {
   it.each([
@@ -30,5 +30,21 @@ describe('formatCents', () => {
 
   it.each([[12.5], [0.1], [NaN], [Infinity], [2 ** 53]])('refuses %d', (cents) => {
     expect(() => formatCents(cents)).toThrow(RangeError);
+  });
+});
+
+describe('splitCents', () => {
+  it.each([
+    [0, { sign: '', dollars: '0', cents: '00' }],
+    [5, { sign: '', dollars: '0', cents: '05' }],
+    [41218, { sign: '', dollars: '412', cents: '18' }],
+    [151240, { sign: '', dollars: '1,512', cents: '40' }],
+    [-2500, { sign: '-', dollars: '25', cents: '00' }],
+  ])('splits %d into its display parts', (cents, expected) => {
+    expect(splitCents(cents)).toEqual(expected);
+  });
+
+  it('refuses a non-integer', () => {
+    expect(() => splitCents(0.5)).toThrow(RangeError);
   });
 });

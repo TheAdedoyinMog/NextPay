@@ -6,7 +6,8 @@ The Expo + React Native + TypeScript app. Decisions are in
 [ADR 0014](../docs/adr/0014-mobile-setup-screens.md) (setup screens, onboarding, navigation),
 [ADR 0015](../docs/adr/0015-payday-flow-and-idempotency.md) (the payday flow, repeat-safe actions)
 [ADR 0017](../docs/adr/0017-undoing-a-payment.md) (undoing a payment)
-and [ADR 0019](../docs/adr/0019-sign-in-with-apple.md) (Sign in with Apple, fresh-install sign-out).
+[ADR 0019](../docs/adr/0019-sign-in-with-apple.md) (Sign in with Apple, fresh-install sign-out)
+and [ADR 0024](../docs/adr/0024-runway-design-system.md) (the Runway design system).
 
 Requires Node 22.13+ or 24.3+ (`.nvmrc` pins 24) and, for the API types,
 [uv](https://docs.astral.sh/uv/). Run `uv sync --all-packages` once at the repo root.
@@ -36,7 +37,10 @@ src/api/client.ts    The only HTTP code: base URL, auth header, refresh-and-retr
 src/api/session.ts   Tokens (refresh token in the Keychain, access token in memory) and refresh
 src/api/install.ts   The fresh-install marker: a reinstall must not wake up with the old session
 src/api/schema.d.ts  Generated from the backend. Never edit by hand.
-src/components/      Shared UI: form fields, date and select pickers, buttons, screen states
+src/design/          The Runway design system (ADR 0024): tokens, theme, Amount, RunwayBar, Row,
+                     SectionHeader, Button, TabBar. New and rebuilt screens use only this.
+src/components/      The older shared UI: form fields, pickers, buttons, screen states. Screens
+                     move off it to src/design/ in later Phase 5 milestones
 src/features/<name>/ Each feature's query hooks (api.ts), form and screens
 src/lib/             Display and input conversion: formatCents, parseMoney, calendar dates
 src/test/            Test helpers: a fake backend (refresh rotation, in-memory resources), a
@@ -62,6 +66,13 @@ a retry after a timeout changes nothing.
 
 A feature's hook looks like `useQuery({ queryKey, queryFn: () => unwrap(api.GET('/path')) })`.
 `unwrap` returns the typed data or throws an `ApiError` with the backend's `code` and `message`.
+
+**The design system** (ADR 0024). Colors, type and spacing come from `src/design/tokens.ts`,
+never from literals: a test fails on a color literal anywhere else in `src/design/`. Five colors
+per theme; meaning is carried by pattern, and in a runway only spendable money is solid. The
+theme follows the phone's appearance. Screens not yet moved stay light: their text inputs are
+`LightTextInput` (lint enforces it), and the status bar is pinned dark. In a development build, Setup > Development > **Design
+system** shows every token and component, following the phone or pinned to light or dark.
 
 The app never does financial math. `PUT` must send the whole resource, with `null` for a
 nullable field: the generated types require it, and a 422 names any field that is wrong.

@@ -105,8 +105,9 @@ really short (a bill, essential or debt minimum; a goal getting less is not): AD
 ### The mobile app
 
 Setup, daily commands, reaching the API from a phone, and building for iOS are in
-[mobile/README.md](mobile/README.md). Decisions: ADR 0012. After any change to the API, run
-`npm run api:generate` in `mobile/` and commit the result; CI fails otherwise.
+[mobile/README.md](mobile/README.md). Decisions: ADR 0012; the Runway design system: ADR 0024.
+After any change to the API, run `npm run api:generate` in `mobile/` and commit the result; CI
+fails otherwise.
 
 ### Golden scenarios
 

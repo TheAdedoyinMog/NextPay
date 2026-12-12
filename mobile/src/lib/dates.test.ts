@@ -1,5 +1,6 @@
 import {
   addMonths,
+  dateBlockParts,
   daysInMonth,
   formatCalendarDate,
   formatInstant,
@@ -130,5 +131,19 @@ describe('formatInstant', () => {
 
   it('refuses garbage', () => {
     expect(() => formatInstant('soon')).toThrow(RangeError);
+  });
+});
+
+describe('dateBlockParts', () => {
+  it.each([
+    ['2026-12-05', { day: '05', weekday: 'Sat' }],
+    ['2026-12-01', { day: '01', weekday: 'Tue' }],
+    ['2027-01-31', { day: '31', weekday: 'Sun' }],
+  ])('gives %s as a day and weekday', (date, expected) => {
+    expect(dateBlockParts(date)).toEqual(expected);
+  });
+
+  it('refuses a date that does not exist', () => {
+    expect(() => dateBlockParts('2026-02-30')).toThrow(RangeError);
   });
 });

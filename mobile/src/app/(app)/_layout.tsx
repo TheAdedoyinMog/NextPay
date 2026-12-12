@@ -26,6 +26,10 @@ export default function AppLayout() {
           <Stack.Screen name="payday" options={{ title: 'Plan your paycheck' }} />
           <Stack.Screen name="plan/[id]" options={{ title: 'Your plan' }} />
         </Stack.Protected>
+        {/* Development builds only: the design system catalog (ADR 0024). */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="design-system" options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
       {decision === 'deciding' ? (
         <View testID="deciding-cover" style={styles.cover}>
